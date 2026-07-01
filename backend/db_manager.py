@@ -1,0 +1,539 @@
+#!/usr/bin/env python3
+"""数据库管理模块 - 提供所有CRUD操作"""
+
+import sqlite3
+import os
+import json
+from datetime import datetime, date
+
+DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "content_ops.db")
+
+
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+# ============================================================
+# 用户管理
+# ============================================================
+
+def get_user_by_username(username):
+    conn = get_db()
+    user = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+    conn.close()
+    return user
+
+
+def get_user_by_id(user_id):
+    conn = get_db()
+    user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    conn.close()
+    return user
+
+
+def get_all_users():
+    conn = get_db()
+    users = conn.execute(
+        "SELECT id, username, display_name, role, created_at, is_active FROM users ORDER BY created_at"
+    ).fetchall()
+    conn.close()
+    return users
+
+
+def create_user(username, password_hash, display_name, role="member"):
+    conn = get_db()
+    cursor = conn.execute(
+        "INSERT INTO users (username, password_hash, display_name, role) VALUES (?, ?, ?, ?)",
+        (username, password_hash, display_name, role)
+    )
+    conn.commit()
+    user_id = cursor.lastrowid
+    conn.close()
+    return user_id
+
+
+def update_user(user_id, **kwargs):
+    conn = get_db()
+    for key, value in kwargs.items():
+        if key in ("display_name", "role", "is_active", "password_hash"):
+            conn.execute(f"UPDATE users SET {key} = ? WHERE id = ?", (value, user_id))
+    conn.commit()
+    conn.close()
+
+
+# ============================================================
+# 热点选题
+# ============================================================
+
+def create_topic(title, source=None, source_url=None, heat_score=0, topic_score=0,
+                 topic_reason=None, keywords=None, category=None):
+    conn = get_db()
+    keywords_json = json.dumps(keywords, ensure_ascii=False) if keywords else None
+    cursor = conn.execute(
+        """INSERT INTO hot_topics (title, source, source_url, heat_score, topic_score,
+           topic_reason, keywords, category)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        (title, source, source_url, heat_score, topic_score, topic_reason, keywords_json, category)
+    )
+    conn.commit()
+    topic_id = cursor.lastrowid
+    conn.close()
+    return topic_id
+
+
+def get_topics(limit=50, offset=0, days=7):
+    conn = get_db()
+    topics = conn.execute(
+        """SELECT * FROM hot_topics
+           WHERE fetched_at >= datetime('now', ?)
+           ORDER BY topic_score DESC, heat_score DESC
+           LIMIT ? OFFSET ?""",
+        (f"-{days} days", limit, offset)
+    ).fetchall()
+    conn.close()
+    return topics
+
+
+def get_topic_by_id(topic_id):
+    conn = get_db()
+    topic = conn.execute("SELECT * FROM hot_topics WHERE id = ?", (topic_id,)).fetchone()
+    conn.close()
+    return topic
+
+
+def get_topic_selections(topic_id):
+    conn = get_db()
+    selections = conn.execute(
+        """SELECT ts.*, u.display_name, u.username
+           FROM topic_selections ts
+           JOIN users u ON ts.user_id = u.id
+           WHERE ts.topic_id = ?
+           ORDER BY ts.selected_at""",
+        (topic_id,)
+    ).fetchall()
+    conn.close()
+    return selections
+
+
+def select_topic(topic_id, user_id):
+    conn = get_db()
+    try:
+        conn.execute(
+            "INSERT OR IGNORE INTO topic_selections (topic_id, user_id) VALUES (?, ?)",
+            (topic_id, user_id)
+        )
+        conn.commit()
+    except sqlite3.IntegrityError:
+        pass
+    conn.close()
+
+
+def get_topics_with_selections(limit=50, offset=0, days=7, category=None):
+    """旧版API（保留兼容），按评分排序"""
+    conn = get_db()
+    where_clause = "WHERE t.fetched_at >= datetime('now', ?)"
+    params = [f"-{days} days"]
+    if category:
+        where_clause += " AND t.category = ?"
+        params.append(category)
+    topics = conn.execute(
+        f"""SELECT t.*,
+           COUNT(ts.id) as selection_count
+           FROM hot_topics t
+           LEFT JOIN topic_selections ts ON t.id = ts.topic_id
+           {where_clause}
+           GROUP BY t.id
+           ORDER BY t.topic_score DESC, t.heat_score DESC
+           LIMIT ? OFFSET ?""",
+        params + [limit, offset]
+    ).fetchall()
+
+    result = []
+    for t in topics:
+        topic_dict = dict(t)
+        selections = conn.execute(
+            """SELECT u.display_name, u.username, ts.selected_at
+               FROM topic_selections ts
+               JOIN users u ON ts.user_id = u.id
+               WHERE ts.topic_id = ?
+               ORDER BY ts.selected_at""",
+            (t["id"],)
+        ).fetchall()
+        topic_dict["selections"] = [dict(s) for s in selections]
+        result.append(topic_dict)
+
+    conn.close()
+    return result
+
+
+def get_topics_paginated(page=1, per_page=10, category=None):
+    """分页获取选题，按 fetched_at 倒序（最新在前）。
+    国家政策类不限制天数，其他分类默认默认不过滤天数（全量），
+    按时间倒序天然实现"今天不够补昨天"的瀑布流效果。
+    返回: (topics_list, total_count)"""
+    conn = get_db()
+    offset = (page - 1) * per_page
+
+    where_parts = []
+    params = []
+
+    if category:
+        where_parts.append("t.category = ?")
+        params.append(category)
+
+    where_clause = ""
+    if where_parts:
+        where_clause = "WHERE " + " AND ".join(where_parts)
+
+    # 总数
+    count_sql = f"SELECT COUNT(*) FROM hot_topics t {where_clause}"
+    total = conn.execute(count_sql, params).fetchone()[0]
+
+    # 分页查询
+    query = f"""SELECT t.*,
+           COUNT(ts.id) as selection_count
+           FROM hot_topics t
+           LEFT JOIN topic_selections ts ON t.id = ts.topic_id
+           {where_clause}
+           GROUP BY t.id
+           ORDER BY t.fetched_at DESC
+           LIMIT ? OFFSET ?"""
+
+    topics = conn.execute(query, params + [per_page, offset]).fetchall()
+
+    result = []
+    for t in topics:
+        topic_dict = dict(t)
+        selections = conn.execute(
+            """SELECT u.display_name, u.username, ts.selected_at
+               FROM topic_selections ts
+               JOIN users u ON ts.user_id = u.id
+               WHERE ts.topic_id = ?
+               ORDER BY ts.selected_at""",
+            (t["id"],)
+        ).fetchall()
+        topic_dict["selections"] = [dict(s) for s in selections]
+        result.append(topic_dict)
+
+    conn.close()
+    return result, total
+
+
+def get_topic_stats(days=7):
+    conn = get_db()
+    stats = conn.execute(
+        """SELECT DATE(fetched_at) as date, COUNT(*) as count
+           FROM hot_topics
+           WHERE fetched_at >= datetime('now', ?)
+           GROUP BY DATE(fetched_at)
+           ORDER BY date""",
+        (f"-{days} days",)
+    ).fetchall()
+    conn.close()
+    return stats
+
+
+# ============================================================
+# 文章管理
+# ============================================================
+
+def create_article(topic_id, title, created_by, content=None):
+    conn = get_db()
+    cursor = conn.execute(
+        """INSERT INTO articles (topic_id, title, content, status, created_by)
+           VALUES (?, ?, ?, 'topic_selected', ?)""",
+        (topic_id, title, content, created_by)
+    )
+    article_id = cursor.lastrowid
+    conn.execute(
+        """INSERT INTO article_edits (article_id, user_id, action)
+           VALUES (?, ?, 'create')""",
+        (article_id, created_by)
+    )
+    conn.commit()
+    conn.close()
+    return article_id
+
+
+def get_article_by_id(article_id):
+    conn = get_db()
+    article = conn.execute("SELECT * FROM articles WHERE id = ?", (article_id,)).fetchone()
+    conn.close()
+    return article
+
+
+def get_articles(status=None, limit=50, offset=0):
+    conn = get_db()
+    query = """
+        SELECT a.*, u.display_name as creator_name,
+               t.title as topic_title
+        FROM articles a
+        LEFT JOIN users u ON a.created_by = u.id
+        LEFT JOIN hot_topics t ON a.topic_id = t.id
+    """
+    params = []
+    if status:
+        query += " WHERE a.status = ?"
+        params.append(status)
+    query += " ORDER BY a.updated_at DESC LIMIT ? OFFSET ?"
+    params.extend([limit, offset])
+    articles = conn.execute(query, params).fetchall()
+    conn.close()
+    return articles
+
+
+def get_article_count(status=None):
+    conn = get_db()
+    if status:
+        count = conn.execute("SELECT COUNT(*) FROM articles WHERE status = ?", (status,)).fetchone()[0]
+    else:
+        count = conn.execute("SELECT COUNT(*) FROM articles").fetchone()[0]
+    conn.close()
+    return count
+
+
+def update_article(article_id, user_id, **kwargs):
+    conn = get_db()
+    allowed_fields = ("title", "content", "formatted_content", "status", "word_count", "published_at")
+
+    for key, value in kwargs.items():
+        if key in allowed_fields:
+            old = conn.execute(f"SELECT {key} FROM articles WHERE id = ?", (article_id,)).fetchone()
+            old_value = old[key] if old else None
+            conn.execute(f"UPDATE articles SET {key} = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                        (value, article_id))
+            if old_value != value:
+                conn.execute(
+                    """INSERT INTO article_edits (article_id, user_id, action, field_changed, old_value, new_value)
+                       VALUES (?, ?, 'edit', ?, ?, ?)""",
+                    (article_id, user_id, key, str(old_value)[:500] if old_value else None,
+                     str(value)[:500] if value else None)
+                )
+
+    conn.commit()
+    conn.close()
+
+
+def delete_article(article_id):
+    conn = get_db()
+    conn.execute("DELETE FROM article_edits WHERE article_id = ?", (article_id,))
+    conn.execute("DELETE FROM article_metrics WHERE article_id = ?", (article_id,))
+    conn.execute("DELETE FROM ai_tasks WHERE article_id = ?", (article_id,))
+    conn.execute("DELETE FROM articles WHERE id = ?", (article_id,))
+    conn.commit()
+    conn.close()
+
+
+def get_article_edits(article_id):
+    conn = get_db()
+    edits = conn.execute(
+        """SELECT ae.*, u.display_name
+           FROM article_edits ae
+           LEFT JOIN users u ON ae.user_id = u.id
+           WHERE ae.article_id = ?
+           ORDER BY ae.created_at""",
+        (article_id,)
+    ).fetchall()
+    conn.close()
+    return edits
+
+
+# ============================================================
+# 文章数据指标
+# ============================================================
+
+def import_metrics(article_id, metrics_data, imported_by):
+    """metrics_data: list of dicts with keys: metric_date, reads, likes, shares, comments, favorites, follow_subs"""
+    conn = get_db()
+    for m in metrics_data:
+        conn.execute(
+            """INSERT INTO article_metrics
+               (article_id, metric_date, reads, likes, shares, comments, favorites, follow_subs, imported_by)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (article_id, m.get("metric_date"), m.get("reads", 0), m.get("likes", 0),
+             m.get("shares", 0), m.get("comments", 0), m.get("favorites", 0),
+             m.get("follow_subs", 0), imported_by)
+        )
+    conn.commit()
+    conn.close()
+
+
+def get_metrics(article_id):
+    conn = get_db()
+    metrics = conn.execute(
+        """SELECT * FROM article_metrics WHERE article_id = ? ORDER BY metric_date""",
+        (article_id,)
+    ).fetchall()
+    conn.close()
+    return metrics
+
+
+def get_all_metrics_summary():
+    conn = get_db()
+    summary = conn.execute(
+        """SELECT a.id, a.title,
+                  SUM(m.reads) as total_reads,
+                  SUM(m.likes) as total_likes,
+                  SUM(m.shares) as total_shares,
+                  SUM(m.comments) as total_comments,
+                  SUM(m.favorites) as total_favorites,
+                  SUM(m.follow_subs) as total_follow_subs
+           FROM articles a
+           LEFT JOIN article_metrics m ON a.id = m.article_id
+           GROUP BY a.id
+           ORDER BY total_reads DESC NULLS LAST"""
+    ).fetchall()
+    conn.close()
+    return summary
+
+
+# ============================================================
+# 知识库
+# ============================================================
+
+def add_knowledge(category, title, content, source_file=None, file_type=None, updated_by=None):
+    conn = get_db()
+    cursor = conn.execute(
+        """INSERT INTO knowledge_base (category, title, content, source_file, file_type, updated_by)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        (category, title, content, source_file, file_type, updated_by)
+    )
+    conn.commit()
+    kid = cursor.lastrowid
+    conn.close()
+    return kid
+
+
+def get_knowledge(category=None):
+    conn = get_db()
+    if category:
+        items = conn.execute(
+            "SELECT * FROM knowledge_base WHERE category = ? ORDER BY updated_at DESC", (category,)
+        ).fetchall()
+    else:
+        items = conn.execute("SELECT * FROM knowledge_base ORDER BY updated_at DESC").fetchall()
+    conn.close()
+    return items
+
+
+def get_knowledge_content(category=None):
+    """获取知识库全文，用于AI写作时提供上下文"""
+    conn = get_db()
+    if category:
+        items = conn.execute(
+            "SELECT title, content FROM knowledge_base WHERE category = ?", (category,)
+        ).fetchall()
+    else:
+        items = conn.execute("SELECT category, title, content FROM knowledge_base").fetchall()
+    conn.close()
+
+    result = []
+    for item in items:
+        result.append(dict(item))
+    return result
+
+
+# ============================================================
+# 分析报告
+# ============================================================
+
+def create_report(article_id, report_type, summary, suggestions, topic_insights=None,
+                  period_start=None, period_end=None):
+    conn = get_db()
+    cursor = conn.execute(
+        """INSERT INTO analysis_reports
+           (article_id, report_type, period_start, period_end, summary, suggestions, topic_insights)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (article_id, report_type, period_start, period_end, summary, suggestions, topic_insights)
+    )
+    conn.commit()
+    report_id = cursor.lastrowid
+    conn.close()
+    return report_id
+
+
+def get_reports(article_id=None, limit=20):
+    conn = get_db()
+    if article_id:
+        reports = conn.execute(
+            """SELECT r.*, a.title as article_title
+               FROM analysis_reports r
+               LEFT JOIN articles a ON r.article_id = a.id
+               WHERE r.article_id = ?
+               ORDER BY r.generated_at DESC LIMIT ?""",
+            (article_id, limit)
+        ).fetchall()
+    else:
+        reports = conn.execute(
+            """SELECT r.*, a.title as article_title
+               FROM analysis_reports r
+               LEFT JOIN articles a ON r.article_id = a.id
+               ORDER BY r.generated_at DESC LIMIT ?""",
+            (limit,)
+        ).fetchall()
+    conn.close()
+    return reports
+
+
+# ============================================================
+# AI任务队列
+# ============================================================
+
+def create_ai_task(task_type, requested_by, article_id=None, topic_id=None):
+    conn = get_db()
+    cursor = conn.execute(
+        """INSERT INTO ai_tasks (task_type, article_id, topic_id, requested_by, status)
+           VALUES (?, ?, ?, ?, 'pending')""",
+        (task_type, article_id, topic_id, requested_by)
+    )
+    conn.commit()
+    task_id = cursor.lastrowid
+    conn.close()
+    return task_id
+
+
+def get_pending_tasks():
+    conn = get_db()
+    tasks = conn.execute(
+        """SELECT * FROM ai_tasks WHERE status = 'pending' ORDER BY requested_at"""
+    ).fetchall()
+    conn.close()
+    return tasks
+
+
+def get_task_by_id(task_id):
+    conn = get_db()
+    task = conn.execute("SELECT * FROM ai_tasks WHERE id = ?", (task_id,)).fetchone()
+    conn.close()
+    return task
+
+
+def update_task_status(task_id, status, result=None, error_message=None):
+    conn = get_db()
+    if status == "completed":
+        conn.execute(
+            """UPDATE ai_tasks SET status = ?, result = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?""",
+            (status, result, task_id)
+        )
+    elif status == "failed":
+        conn.execute(
+            """UPDATE ai_tasks SET status = ?, error_message = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?""",
+            (status, error_message, task_id)
+        )
+    else:
+        conn.execute("UPDATE ai_tasks SET status = ? WHERE id = ?", (status, task_id))
+    conn.commit()
+    conn.close()
+
+
+def get_tasks_by_article(article_id):
+    conn = get_db()
+    tasks = conn.execute(
+        """SELECT * FROM ai_tasks WHERE article_id = ? ORDER BY requested_at DESC""",
+        (article_id,)
+    ).fetchall()
+    conn.close()
+    return tasks

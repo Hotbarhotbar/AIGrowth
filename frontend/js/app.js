@@ -64,7 +64,25 @@ async function init() {
     return;
   }
   renderLayout();
-  navigate("topics");
+
+  // 监听浏览器前进/后退
+  window.addEventListener("popstate", (e) => {
+    if (e.state && e.state.page) {
+      navigate(e.state.page, e.state.params || {}, true);
+    } else {
+      // 回到无状态条目（如新标签页），阻止离开，回到首页
+      navigate("topics", {}, true);
+      history.replaceState({ page: "topics", params: {} }, "", "/#topics");
+    }
+  });
+
+  // 初始页面：URL 有 hash 则恢复，否则默认 topics
+  const hash = window.location.hash.replace("#", "");
+  const validPages = ["topics", "editor", "articles", "accounts", "analytics", "admin"];
+  const initialPage = validPages.includes(hash) ? hash : "topics";
+  // 给初始历史条目注入状态，否则后退时无状态会导致离开应用
+  history.replaceState({ page: initialPage, params: {} }, "", `/#${initialPage}`);
+  navigate(initialPage, {}, true);
 }
 
 function renderLayout() {
@@ -79,6 +97,7 @@ function renderLayout() {
           <a data-page="topics" class="active"><span class="nav-icon">&#128293;</span> 热点趋势</a>
           <a data-page="editor"><span class="nav-icon">&#9998;</span> 写作工作台</a>
           <a data-page="articles"><span class="nav-icon">&#128196;</span> 文章管理</a>
+          <a data-page="accounts"><span class="nav-icon">&#127760;</span> 账号管理</a>
           <a data-page="analytics"><span class="nav-icon">&#128202;</span> 数据分析</a>
           ${adminNav}
         </nav>
@@ -100,19 +119,24 @@ function renderLayout() {
 }
 
 async function logout() {
+  localStorage.removeItem("auth_token");
   await api("/api/auth/logout", { method: "POST" });
   window.location.href = "/login.html";
 }
 
-function navigate(page, params = {}) {
+function navigate(page, params = {}, skipHistory = false) {
   currentPage = page;
   currentArticleId = params.articleId || null;
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   document.querySelectorAll(".sidebar-nav a").forEach(a => {
     a.classList.toggle("active", a.dataset.page === page);
   });
+  // 更新浏览器历史，解决后退回到登录页的问题
+  if (!skipHistory && window.location.hash !== `#${page}`) {
+    history.pushState({ page, params }, "", `/#${page}`);
+  }
   const pages = { topics: renderTopics, editor: renderEditor, articles: renderArticles,
-                  analytics: renderAnalytics, admin: renderAdmin };
+                  accounts: renderAccounts, analytics: renderAnalytics, admin: renderAdmin };
   (pages[page] || renderTopics)();
 }
 
@@ -258,7 +282,7 @@ async function loadTopics() {
             })() : ""}
             <div class="topic-footer">
               <div class="selection-badges">${badges}</div>
-              <button class="btn btn-primary btn-sm" onclick="selectTopic(${t.id}, '${escapeHtml(t.title).replace(/'/g,"\\'")}')">选此选题写文章</button>
+              <button class="btn btn-outline btn-sm" onclick="viewTopicDetail(${t.id})">查看详情</button>
             </div>
           </div>`;
       });
@@ -289,20 +313,94 @@ async function loadTopics() {
   }
 }
 
-async function selectTopic(topicId, topicTitle) {
-  if (!confirm(`确认选择选题「${topicTitle}」并开始创作？`)) return;
+// 选题详情弹窗
+let currentDetailTopic = null;  // 选题详情弹窗临时存储
+
+async function viewTopicDetail(topicId) {
+  const overlay = document.createElement("div");
+  overlay.className = "modal-overlay active";
+  overlay.innerHTML = `<div class="modal modal-lg"><div class="loading-spinner"><div class="spinner"></div></div></div>`;
+  document.body.appendChild(overlay);
+
   try {
+    const topic = await api(`/api/topics/${topicId}`);
+    currentDetailTopic = topic;
+    const catColors = {
+      "行业选题": "#4f46e5", "市场热点": "#dc2626",
+      "国家政策": "#d97706", "研报": "#059669"
+    };
+    const catColor = catColors[topic.category] || "#6b7280";
+    const levelLabel = topic.level ? `<span class="badge" style="background:${topic.level==='S'?'#dc2626':topic.level==='A'?'#d97706':'#6b7280'};color:#fff">${topic.level}级</span>` : "";
+    
+    let anglesHtml = "";
+    if (topic.angles) {
+      try {
+        const angles = typeof topic.angles === 'string' ? JSON.parse(topic.angles) : topic.angles;
+        anglesHtml = `<div style="margin-top:12px"><div style="font-size:13px;font-weight:600;margin-bottom:8px">推荐写作角度</div>
+          ${angles.map((a,i) => `<div style="background:var(--gray-50);padding:8px 12px;border-radius:6px;margin-bottom:6px;font-size:13px"><strong>角度${i+1}：</strong>${escapeHtml(a.title||'')} ${a.desc?'<br><span style="color:var(--gray-500)">'+escapeHtml(a.desc)+'</span>':''}</div>`).join("")}
+        </div>`;
+      } catch {}
+    }
+
+    overlay.querySelector(".modal").innerHTML = `
+      <h3>选题详情</h3>
+      <div style="margin-bottom:16px">
+        <div style="font-size:18px;font-weight:600;line-height:1.4;margin-bottom:8px">${escapeHtml(topic.title)}</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          ${levelLabel}
+          ${topic.category ? `<span class="badge" style="background:${catColor};color:#fff">${escapeHtml(topic.category)}</span>` : ""}
+          <span style="font-size:13px;color:var(--gray-500)">来源: ${escapeHtml(topic.source||"-")}</span>
+          <span style="font-size:13px;color:var(--gray-500)">${fmtTime(topic.fetched_at)}</span>
+          <span class="score-bar"><span class="score-value" style="color:var(--danger)">${topic.heat_score||0}</span><span class="score-label">热度</span></span>
+        </div>
+      </div>
+      ${topic.summary ? `<div style="font-size:14px;color:var(--gray-700);background:var(--gray-50);padding:12px;border-radius:8px;margin-bottom:12px;line-height:1.6">${escapeHtml(topic.summary)}</div>` : ""}
+      ${topic.topic_reason ? `<div style="font-size:13px;color:var(--gray-600);border-left:3px solid var(--primary);padding:8px 12px;margin-bottom:12px;line-height:1.5">${escapeHtml(topic.topic_reason)}</div>` : ""}
+      ${anglesHtml}
+      ${topic.selections && topic.selections.length > 0 ? `
+        <div style="margin-top:12px"><div style="font-size:13px;color:var(--gray-500);margin-bottom:6px">已选此题:</div>
+        ${topic.selections.map(s => `<span class="badge badge-warning" style="margin-right:6px">${escapeHtml(s.display_name)} · ${fmtTime(s.selected_at)}</span>`).join("")}
+        </div>` : ""}
+      
+      <div style="margin-top:20px;border-top:1px solid var(--gray-200);padding-top:16px">
+        <div style="font-size:14px;font-weight:600;margin-bottom:8px">写作指令（可选）</div>
+        <p style="font-size:12px;color:var(--gray-500);margin-bottom:8px">给AI写手提供具体的写作要求、角度偏好、风格提示等。留空则使用默认模板生成。</p>
+        <textarea id="customPrompt" class="editor-textarea" style="min-height:80px" placeholder="例：从中小企业视角切入，重点突出实用性和可落地性，语气轻松一些，字数1500-2000字"></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="this.closest('.modal-overlay').remove()">关闭</button>
+        <button class="btn btn-primary" onclick="startWritingFromTopic(${topicId})">开始AI创作</button>
+      </div>`;
+  } catch (e) {
+    overlay.querySelector(".modal").innerHTML = `<h3>错误</h3><p style="color:var(--danger)">${e.message}</p>
+      <div class="modal-footer"><button class="btn btn-outline" onclick="this.closest('.modal-overlay').remove()">关闭</button></div>`;
+  }
+}
+
+async function startWritingFromTopic(topicId) {
+  const promptEl = document.getElementById("customPrompt");
+  const customPrompt = promptEl ? promptEl.value.trim() : "";
+  const topicTitle = currentDetailTopic ? currentDetailTopic.title : "";
+  
+  // 关闭弹窗
+  document.querySelectorAll(".modal-overlay").forEach(el => el.remove());
+  currentDetailTopic = null;
+
+  try {
+    // 1. 标记选题
     await api(`/api/topics/${topicId}/select`, { method: "POST" });
+    // 2. 创建文章
     const article = await api("/api/articles", {
       method: "POST",
       body: JSON.stringify({ topic_id: topicId, title: topicTitle })
     });
-    toast("选题成功，正在进入写作工作台...");
-    // 自动请求AI写作
+    // 3. 人工确认后触发AI写作（带自定义提示词）
     await api("/api/tasks/write", {
       method: "POST",
-      body: JSON.stringify({ article_id: article.id })
+      body: JSON.stringify({ article_id: article.id, custom_prompt: customPrompt })
     });
+    toast("AI创作已启动，正在生成文章...");
     navigate("editor", { articleId: article.id });
   } catch (e) {
     toast("操作失败: " + e.message);
@@ -560,6 +658,230 @@ async function deleteArticle(id) {
 }
 
 // ============================================================
+// 账号管理
+// ============================================================
+async function renderAccounts() {
+  const c = document.getElementById("pageContent");
+  c.innerHTML = `<div class="page-header"><h2>账号管理</h2><div class="page-desc">管理微信公众号账号信息，用于AI写作上下文注入和数据分析</div></div>
+    <div id="accountsBody"><div class="loading-spinner"><div class="spinner"></div></div></div>`;
+  loadAccounts();
+}
+
+async function loadAccounts() {
+  const body = document.getElementById("accountsBody");
+  try {
+    const accounts = await api("/api/accounts");
+    let html = "";
+    html += `<div style="margin-bottom:16px"><button class="btn btn-primary" onclick="showAccountModal()">+ 添加账号</button></div>`;
+    if (accounts.length === 0) {
+      html += `<div class="card"><p style="color:var(--gray-400);text-align:center;padding:40px">暂无账号，点击上方按钮添加</p></div>`;
+    } else {
+      html += `<div class="card"><table>
+        <thead><tr><th>账号名称</th><th>微信号</th><th>定位</th><th>赛道</th><th>所属用户</th><th>创建时间</th><th>操作</th></tr></thead>
+        <tbody>${accounts.map(a => `<tr>
+          <td><strong>${escapeHtml(a.name)}</strong></td>
+          <td>${escapeHtml(a.wechat_id||"-")}</td>
+          <td>${escapeHtml((a.positioning||"").substring(0,20))}${(a.positioning||"").length>20?"...":""}</td>
+          <td>${escapeHtml((a.track||"").substring(0,20))}</td>
+          <td>${escapeHtml(a.display_name||a.username||"-")}</td>
+          <td>${fmtTime(a.created_at)}</td>
+          <td>
+            <button class="btn btn-outline btn-sm" onclick="showAccountModal(${a.id})">编辑</button>
+            <button class="btn btn-outline btn-sm" onclick="viewAccount(${a.id})" style="margin-left:4px">详情</button>
+            <button class="btn btn-outline btn-sm" onclick="showImportArticleModal(${a.id}, '${escapeHtml(a.name).replace(/'/g,"\\'")}')" style="margin-left:4px">录入文章</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteAccount(${a.id})" style="margin-left:4px">删除</button>
+          </td>
+        </tr>`).join("")}</tbody></table></div>`;
+    }
+    body.innerHTML = html;
+  } catch (e) {
+    body.innerHTML = `<div class="card"><p style="color:var(--danger)">${e.message}</p></div>`;
+  }
+}
+
+function showAccountModal(accountId = null) {
+  accountId
+    ? showAccountEditModal(accountId)
+    : showAccountCreateModal();
+}
+
+async function showAccountEditModal(accountId) {
+  try {
+    const a = await api(`/api/accounts/${accountId}`);
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay active";
+    overlay.innerHTML = `
+      <div class="modal modal-lg">
+        <h3>编辑账号</h3>
+        <div class="form-group"><label>账号名称 *</label><input type="text" id="accName" value="${escapeHtml(a.name)}"></div>
+        <div class="form-group"><label>微信号</label><input type="text" id="accWechatId" value="${escapeHtml(a.wechat_id||"")}"></div>
+        <div class="form-group"><label>账号定位</label><textarea id="accPositioning" rows="2">${escapeHtml(a.positioning||"")}</textarea></div>
+        <div class="form-group"><label>内容赛道</label><input type="text" id="accTrack" value="${escapeHtml(a.track||"")}"></div>
+        <div class="form-group"><label>目标受众</label><input type="text" id="accAudience" value="${escapeHtml(a.audience||"")}"></div>
+        <div class="form-group"><label>写作风格</label><textarea id="accStyle" rows="2">${escapeHtml(a.style||"")}</textarea></div>
+        <div class="form-group"><label>备注</label><textarea id="accNotes" rows="2">${escapeHtml(a.notes||"")}</textarea></div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" onclick="this.closest('.modal-overlay').remove()">取消</button>
+          <button class="btn btn-primary" onclick="saveAccount(${accountId}, this)">保存</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+  } catch (e) { toast(e.message); }
+}
+
+function showAccountCreateModal() {
+  const overlay = document.createElement("div");
+  overlay.className = "modal-overlay active";
+  overlay.innerHTML = `
+    <div class="modal modal-lg">
+      <h3>添加账号</h3>
+      <div class="form-group"><label>账号名称 *</label><input type="text" id="accName" placeholder="如：GEO增长笔记"></div>
+      <div class="form-group"><label>微信号</label><input type="text" id="accWechatId" placeholder="如：geo_growth"></div>
+      <div class="form-group"><label>账号定位</label><textarea id="accPositioning" rows="2" placeholder="如：专注GEO/SEO营销增长的深度内容账号"></textarea></div>
+      <div class="form-group"><label>内容赛道</label><input type="text" id="accTrack" placeholder="如：AI营销、GEO服务"></div>
+      <div class="form-group"><label>目标受众</label><input type="text" id="accAudience" placeholder="如：企业市场/品牌负责人"></div>
+      <div class="form-group"><label>写作风格</label><textarea id="accStyle" rows="2" placeholder="如：专业但不枯燥，用案例说话，每篇带数据支撑"></textarea></div>
+      <div class="form-group"><label>备注</label><textarea id="accNotes" rows="2" placeholder="补充说明"></textarea></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="this.closest('.modal-overlay').remove()">取消</button>
+        <button class="btn btn-primary" onclick="createAccount(this)">创建</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+async function createAccount(btn) {
+  const overlay = btn.closest(".modal-overlay");
+  const name = document.getElementById("accName").value.trim();
+  if (!name) { toast("请填写账号名称"); return; }
+  try {
+    await api("/api/accounts", {
+      method: "POST",
+      body: JSON.stringify({
+        name: name,
+        wechat_id: document.getElementById("accWechatId").value.trim(),
+        positioning: document.getElementById("accPositioning").value.trim(),
+        track: document.getElementById("accTrack").value.trim(),
+        audience: document.getElementById("accAudience").value.trim(),
+        style: document.getElementById("accStyle").value.trim(),
+        notes: document.getElementById("accNotes").value.trim()
+      })
+    });
+    toast("账号已创建");
+    overlay.remove();
+    loadAccounts();
+  } catch (e) { toast("创建失败: " + e.message); }
+}
+
+async function saveAccount(accountId, btn) {
+  const overlay = btn.closest(".modal-overlay");
+  const name = document.getElementById("accName").value.trim();
+  if (!name) { toast("请填写账号名称"); return; }
+  try {
+    await api(`/api/accounts/${accountId}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        name: name,
+        wechat_id: document.getElementById("accWechatId").value.trim(),
+        positioning: document.getElementById("accPositioning").value.trim(),
+        track: document.getElementById("accTrack").value.trim(),
+        audience: document.getElementById("accAudience").value.trim(),
+        style: document.getElementById("accStyle").value.trim(),
+        notes: document.getElementById("accNotes").value.trim()
+      })
+    });
+    toast("已保存");
+    overlay.remove();
+    loadAccounts();
+  } catch (e) { toast("保存失败: " + e.message); }
+}
+
+async function viewAccount(accountId) {
+  try {
+    const a = await api(`/api/accounts/${accountId}`);
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay active";
+    overlay.innerHTML = `
+      <div class="modal modal-lg">
+        <h3>${escapeHtml(a.name)}</h3>
+        <div class="account-detail">
+          <div class="detail-row"><span class="detail-label">微信号</span><span>${escapeHtml(a.wechat_id||"-")}</span></div>
+          <div class="detail-row"><span class="detail-label">账号定位</span><span>${escapeHtml(a.positioning||"-")}</span></div>
+          <div class="detail-row"><span class="detail-label">内容赛道</span><span>${escapeHtml(a.track||"-")}</span></div>
+          <div class="detail-row"><span class="detail-label">目标受众</span><span>${escapeHtml(a.audience||"-")}</span></div>
+          <div class="detail-row"><span class="detail-label">写作风格</span><span>${escapeHtml(a.style||"-")}</span></div>
+          <div class="detail-row"><span class="detail-label">备注</span><span>${escapeHtml(a.notes||"-")}</span></div>
+          <div class="detail-row"><span class="detail-label">创建时间</span><span>${fmtTime(a.created_at)}</span></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" onclick="this.closest('.modal-overlay').remove()">关闭</button>
+          <button class="btn btn-primary" onclick="this.closest('.modal-overlay').remove();showAccountModal(${accountId})">编辑</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+  } catch (e) { toast(e.message); }
+}
+
+async function deleteAccount(accountId) {
+  if (!confirm("确认删除此公众号账号？此操作不可恢复。")) return;
+  try {
+    await api(`/api/accounts/${accountId}`, { method: "DELETE" });
+    toast("已删除");
+    loadAccounts();
+  } catch (e) { toast("删除失败: " + e.message); }
+}
+
+function showImportArticleModal(accountId, accountName) {
+  const overlay = document.createElement("div");
+  overlay.className = "modal-overlay active";
+  overlay.innerHTML = `
+    <div class="modal modal-lg">
+      <h3>录入文章数据 — ${escapeHtml(accountName)}</h3>
+      <p style="font-size:13px;color:var(--gray-500);margin-bottom:16px">手动录入已发布文章的基础数据，用于账号维度分析</p>
+      <div class="grid-2" style="gap:12px">
+        <div class="form-group"><label>文章标题 *</label><input type="text" id="impTitle" placeholder="如：GEO关键词布局实战指南"></div>
+        <div class="form-group"><label>原文链接</label><input type="url" id="impUrl" placeholder="https://..."></div>
+        <div class="form-group"><label>发布日期</label><input type="date" id="impDate"></div>
+        <div class="form-group"><label>阅读量</label><input type="number" id="impReads" value="0" min="0"></div>
+        <div class="form-group"><label>点赞</label><input type="number" id="impLikes" value="0" min="0"></div>
+        <div class="form-group"><label>分享</label><input type="number" id="impShares" value="0" min="0"></div>
+        <div class="form-group"><label>评论</label><input type="number" id="impComments" value="0" min="0"></div>
+        <div class="form-group"><label>收藏</label><input type="number" id="impFavorites" value="0" min="0"></div>
+        <div class="form-group"><label>新增关注</label><input type="number" id="impFollows" value="0" min="0"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="this.closest('.modal-overlay').remove()">取消</button>
+        <button class="btn btn-primary" onclick="importArticle(${accountId}, this)">录入</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+async function importArticle(accountId, btn) {
+  const overlay = btn.closest(".modal-overlay");
+  const title = document.getElementById("impTitle").value.trim();
+  if (!title) { toast("请填写文章标题"); return; }
+  try {
+    await api(`/api/accounts/${accountId}/articles`, {
+      method: "POST",
+      body: JSON.stringify({
+        title: title,
+        source_url: document.getElementById("impUrl").value.trim(),
+        published_at: document.getElementById("impDate").value || null,
+        reads: parseInt(document.getElementById("impReads").value) || 0,
+        likes: parseInt(document.getElementById("impLikes").value) || 0,
+        shares: parseInt(document.getElementById("impShares").value) || 0,
+        comments: parseInt(document.getElementById("impComments").value) || 0,
+        favorites: parseInt(document.getElementById("impFavorites").value) || 0,
+        follow_subs: parseInt(document.getElementById("impFollows").value) || 0
+      })
+    });
+    toast("文章数据已录入");
+    overlay.remove();
+  } catch (e) { toast("录入失败: " + e.message); }
+}
+
+// ============================================================
 // 数据分析
 // ============================================================
 async function renderAnalytics() {
@@ -697,7 +1019,10 @@ async function renderAdmin() {
           <td>${escapeHtml(u.display_name)}</td>
           <td><span class="badge ${u.role==="admin"?"badge-info":"badge-gray"}">${u.role==="admin"?"管理员":"成员"}</span></td>
           <td><span class="badge ${u.is_active?"badge-success":"badge-danger"}">${u.is_active?"正常":"停用"}</span></td>
-          <td><button class="btn btn-outline btn-sm" onclick="toggleUser(${u.id},${u.is_active?0:1})">${u.is_active?"停用":"启用"}</button></td>
+          <td>
+            <button class="btn btn-outline btn-sm" onclick="viewUserDetail(${u.id})">查看</button>
+            <button class="btn btn-outline btn-sm" onclick="toggleUser(${u.id},${u.is_active?0:1})">${u.is_active?"停用":"启用"}</button>
+          </td>
         </tr>`).join("")}</tbody></table>
       </div>
       <div class="card">
@@ -750,7 +1075,13 @@ function showCreateUserModal() {
     <div class="modal">
       <h3>添加用户</h3>
       <div class="form-group"><label>用户名</label><input type="text" id="newUsername"></div>
-      <div class="form-group"><label>密码</label><input type="password" id="newPassword"></div>
+      <div class="form-group">
+        <label>密码</label>
+        <div class="input-with-eye">
+          <input type="password" id="newPassword">
+          <span class="eye-toggle" onclick="togglePasswordEye(this, 'newPassword')">&#128065;</span>
+        </div>
+      </div>
       <div class="form-group"><label>姓名</label><input type="text" id="newDisplayName"></div>
       <div class="form-group"><label>角色</label><select id="newRole"><option value="member">成员</option><option value="admin">管理员</option></select></div>
       <div class="modal-footer">
@@ -759,6 +1090,14 @@ function showCreateUserModal() {
       </div>
     </div>`;
   document.body.appendChild(overlay);
+}
+
+function togglePasswordEye(icon, inputId) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const isPassword = input.type === "password";
+  input.type = isPassword ? "text" : "password";
+  icon.textContent = isPassword ? "&#128064;" : "&#128065;";
 }
 
 async function createUser(btn) {
@@ -788,6 +1127,54 @@ async function toggleUser(userId, isActive) {
     toast(isActive ? "已启用" : "已停用");
     renderAdmin();
   } catch (e) { toast("操作失败: " + e.message); }
+}
+
+async function viewUserDetail(userId) {
+  try {
+    const u = await api(`/api/admin/users/${userId}`);
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay active";
+    overlay.innerHTML = `
+      <div class="modal modal-lg">
+        <h3>用户详情</h3>
+        <div class="account-detail">
+          <div class="detail-row"><span class="detail-label">用户名</span><span>${escapeHtml(u.username)}</span></div>
+          <div class="detail-row"><span class="detail-label">姓名</span><span>${escapeHtml(u.display_name)}</span></div>
+          <div class="detail-row"><span class="detail-label">角色</span><span>${u.role==="admin"?"管理员":"成员"}</span></div>
+          <div class="detail-row"><span class="detail-label">状态</span><span>${u.is_active?"正常":"已停用"}</span></div>
+          <div class="detail-row"><span class="detail-label">注册时间</span><span>${fmtTime(u.created_at)}</span></div>
+          <div class="detail-row"><span class="detail-label">密码</span><span style="color:var(--gray-400);font-size:12px">密码已加密存储，不可查看明文。可在下方重置密码。</span></div>
+        </div>
+        <div style="border-top:1px solid var(--gray-200);padding-top:16px;margin-top:8px">
+          <div class="form-group">
+            <label>新密码（留空不修改）</label>
+            <div class="input-with-eye">
+              <input type="password" id="resetPassword">
+              <span class="eye-toggle" onclick="togglePasswordEye(this, 'resetPassword')">&#128065;</span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" onclick="this.closest('.modal-overlay').remove()">关闭</button>
+          <button class="btn btn-primary" onclick="resetUserPassword(${userId}, this)">重置密码</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+  } catch (e) { toast(e.message); }
+}
+
+async function resetUserPassword(userId, btn) {
+  const password = document.getElementById("resetPassword").value.trim();
+  if (!password) { toast("请输入新密码"); return; }
+  if (password.length < 4) { toast("密码至少4位"); return; }
+  try {
+    await api(`/api/admin/users/${userId}`, {
+      method: "PUT",
+      body: JSON.stringify({ password: password })
+    });
+    toast("密码已重置");
+    btn.closest(".modal-overlay").remove();
+  } catch (e) { toast("重置失败: " + e.message); }
 }
 
 // 启动

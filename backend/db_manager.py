@@ -537,3 +537,148 @@ def get_tasks_by_article(article_id):
     ).fetchall()
     conn.close()
     return tasks
+
+
+# ============================================================
+# 微信公众号账号管理
+# ============================================================
+
+def create_account(user_id, name, wechat_id=None, positioning=None, track=None,
+                   audience=None, style=None, notes=None):
+    conn = get_db()
+    c = conn.execute(
+        """INSERT INTO accounts (user_id, name, wechat_id, positioning, track, audience, style, notes)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        (user_id, name, wechat_id, positioning, track, audience, style, notes)
+    )
+    conn.commit()
+    aid = c.lastrowid
+    conn.close()
+    return aid
+
+
+def get_account_by_id(account_id):
+    conn = get_db()
+    account = conn.execute("SELECT * FROM accounts WHERE id = ?", (account_id,)).fetchone()
+    conn.close()
+    return account
+
+
+def get_accounts_by_user(user_id):
+    conn = get_db()
+    accounts = conn.execute(
+        """SELECT * FROM accounts WHERE user_id = ? ORDER BY created_at DESC""",
+        (user_id,)
+    ).fetchall()
+    conn.close()
+    return accounts
+
+
+def get_all_accounts():
+    """Admin 总览用，返回所有账号+所属用户信息"""
+    conn = get_db()
+    accounts = conn.execute(
+        """SELECT a.*, u.display_name, u.username
+           FROM accounts a
+           LEFT JOIN users u ON a.user_id = u.id
+           ORDER BY a.created_at DESC"""
+    ).fetchall()
+    conn.close()
+    return accounts
+
+
+def update_account(account_id, **kwargs):
+    conn = get_db()
+    allowed = ("name", "wechat_id", "positioning", "track", "audience", "style", "notes")
+    for key, value in kwargs.items():
+        if key in allowed:
+            conn.execute(
+                f"UPDATE accounts SET {key} = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                (value, account_id)
+            )
+    conn.commit()
+    conn.close()
+
+
+def delete_account(account_id):
+    conn = get_db()
+    # 外键关联清理
+    conn.execute("DELETE FROM account_reports WHERE account_id = ?", (account_id,))
+    conn.execute("DELETE FROM accounts WHERE id = ?", (account_id,))
+    conn.commit()
+    conn.close()
+
+
+# ============================================================
+# 账号运营分析报告
+# ============================================================
+
+def create_account_report(account_id, report_type="operations", period_start=None,
+                          period_end=None, summary=None, suggestions=None, topic_ideas=None):
+    conn = get_db()
+    c = conn.execute(
+        """INSERT INTO account_reports (account_id, report_type, period_start, period_end,
+           summary, suggestions, topic_ideas)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (account_id, report_type, period_start, period_end, summary, suggestions, topic_ideas)
+    )
+    conn.commit()
+    rid = c.lastrowid
+    conn.close()
+    return rid
+
+
+def get_reports_by_account(account_id, limit=20):
+    conn = get_db()
+    reports = conn.execute(
+        """SELECT * FROM account_reports WHERE account_id = ? ORDER BY generated_at DESC LIMIT ?""",
+        (account_id, limit)
+    ).fetchall()
+    conn.close()
+    return reports
+
+
+def delete_account_report(report_id):
+    conn = get_db()
+    conn.execute("DELETE FROM account_reports WHERE id = ?", (report_id,))
+    conn.commit()
+    conn.close()
+
+
+# ============================================================
+# 手动录入文章（关联到公众号账号）
+# ============================================================
+
+def create_manual_article(account_id, title, created_by, source_url=None,
+                          published_at=None, reads=0, likes=0, shares=0,
+                          comments=0, favorites=0, follow_subs=0):
+    """创建手动录入的文章（非系统流程产出），同时写入指标数据"""
+    conn = get_db()
+    pub_time = published_at or datetime.now().isoformat()
+    c = conn.execute(
+        """INSERT INTO articles (title, source_url, status, word_count,
+           created_by, account_id, published_at)
+           VALUES (?, ?, 'published', 0, ?, ?, ?)""",
+        (title, source_url, created_by, account_id, pub_time)
+    )
+    article_id = c.lastrowid
+
+    # 写入初始指标
+    metric_date = (published_at or datetime.now().isoformat())[:10]
+    conn.execute(
+        """INSERT INTO article_metrics
+           (article_id, metric_date, reads, likes, shares, comments, favorites, follow_subs, imported_by)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (article_id, metric_date, reads, likes, shares, comments, favorites, follow_subs, created_by)
+    )
+
+    # 写编辑记录
+    conn.execute(
+        """INSERT INTO article_edits (article_id, user_id, action)
+           VALUES (?, ?, 'manual_import')""",
+        (article_id, created_by)
+    )
+
+    conn.commit()
+    conn.close()
+    return article_id

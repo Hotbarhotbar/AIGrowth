@@ -545,6 +545,53 @@ tbody tr:hover { background: var(--gray-50); }
   margin-top: 20px;
 }
 
+/* Modal large variant */
+.modal-lg { width: 600px; }
+
+/* Account detail view */
+.account-detail { margin-bottom: 16px; }
+.account-detail .detail-row {
+  display: flex;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--gray-100);
+}
+.account-detail .detail-row:last-child { border-bottom: none; }
+.account-detail .detail-label {
+  min-width: 80px;
+  font-size: 13px;
+  color: var(--gray-500);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.account-detail .detail-label + span {
+  font-size: 14px;
+  color: var(--gray-800);
+  line-height: 1.6;
+}
+
+/* Input with eye toggle */
+.input-with-eye {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.input-with-eye input {
+  flex: 1;
+  padding-right: 36px;
+}
+.input-with-eye .eye-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  font-size: 18px;
+  color: var(--gray-400);
+  user-select: none;
+  line-height: 1;
+}
+.input-with-eye .eye-toggle:hover { color: var(--gray-600); }
+
 /* Toast */
 .toast {
   position: fixed;

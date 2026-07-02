@@ -1,24 +1,33 @@
 #!/usr/bin/env python3
-"""Flask 主应用 - 内容运营协作系统后端"""
+"""Flask 主应用 - 内容运营协作系统后端 (JWT认证)"""
 
 import os
 import sys
 import csv
 import io
 import json
+import threading
+import time
+import re
 from datetime import datetime
 
-from flask import Flask, request, jsonify, session, send_from_directory
+from flask import Flask, request, jsonify, make_response, send_from_directory
 from werkzeug.security import generate_password_hash
-from flask_login import LoginManager
 
 # 确保能找到 db_manager 和 auth
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import db_manager
 import auth
+import ai_writer
+
+# 知识库基础路径
+KNOWLEDGE_BASE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "knowledge-base")
 
 app = Flask(__name__, static_folder=None)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "content-ops-secret-key-2024")
+
+FRONTEND_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")
+
 
 # ============================================================
 # 认证路由
@@ -30,18 +39,29 @@ def api_login():
     if not data or not data.get("username") or not data.get("password"):
         return jsonify({"error": "请输入用户名和密码"}), 400
 
-    user, error = auth.login(data["username"], data["password"])
+    user, token, error = auth.login(data["username"], data["password"])
     if error:
         return jsonify({"error": error}), 401
 
-    session["user_id"] = user["id"]
-    return jsonify(auth.to_dict(user))
+    resp = make_response(jsonify({
+        **auth.to_dict(user),
+        "token": token,
+    }))
+    # 设置 httpOnly Cookie，2小时过期
+    resp.set_cookie(
+        auth.JWT_COOKIE_NAME, token,
+        httponly=True,
+        max_age=auth.JWT_EXP_HOURS * 3600,
+        samesite="Lax",
+    )
+    return resp
 
 
 @app.post("/api/auth/logout")
 def api_logout():
-    session.clear()
-    return jsonify({"message": "已登出"})
+    resp = make_response(jsonify({"message": "已登出"}))
+    resp.delete_cookie(auth.JWT_COOKIE_NAME)
+    return resp
 
 
 @app.get("/api/auth/me")
@@ -95,7 +115,7 @@ def api_topic_detail(topic_id):
 @app.post("/api/topics/<int:topic_id>/select")
 @auth.login_required
 def api_select_topic(topic_id):
-    user_id = session["user_id"]
+    user_id = request.user_id
     topic = db_manager.get_topic_by_id(topic_id)
     if not topic:
         return jsonify({"error": "选题不存在"}), 404
@@ -142,7 +162,7 @@ def api_create_article():
     if not data or not data.get("topic_id") or not data.get("title"):
         return jsonify({"error": "缺少选题ID或标题"}), 400
 
-    user_id = session["user_id"]
+    user_id = request.user_id
     article_id = db_manager.create_article(
         topic_id=data["topic_id"],
         title=data["title"],
@@ -161,7 +181,7 @@ def api_update_article(article_id):
         return jsonify({"error": "文章不存在"}), 404
 
     data = request.get_json()
-    user_id = session["user_id"]
+    user_id = request.user_id
     allowed = ("title", "content", "formatted_content", "word_count")
     update_data = {k: v for k, v in data.items() if k in allowed}
 
@@ -178,7 +198,7 @@ def api_submit_layout(article_id):
     if not article:
         return jsonify({"error": "文章不存在"}), 404
 
-    user_id = session["user_id"]
+    user_id = request.user_id
     db_manager.update_article(article_id, user_id, status="formatting")
     db_manager.create_ai_task("layout", user_id, article_id=article_id)
     return jsonify({"message": "已提交排版，AI处理中"})
@@ -191,7 +211,7 @@ def api_complete_article(article_id):
     if not article:
         return jsonify({"error": "文章不存在"}), 404
 
-    user_id = session["user_id"]
+    user_id = request.user_id
     db_manager.update_article(article_id, user_id, status="completed")
     return jsonify({"message": "文章已完成"})
 
@@ -203,7 +223,7 @@ def api_publish_article(article_id):
     if not article:
         return jsonify({"error": "文章不存在"}), 404
 
-    user_id = session["user_id"]
+    user_id = request.user_id
     db_manager.update_article(article_id, user_id, status="published",
                               published_at=datetime.now().isoformat())
     return jsonify({"message": "已标记为已发布"})
@@ -228,14 +248,97 @@ def api_delete_article(article_id):
 def api_request_write():
     data = request.get_json()
     article_id = data.get("article_id")
+    custom_prompt = data.get("custom_prompt", "")
     article = db_manager.get_article_by_id(article_id)
     if not article:
         return jsonify({"error": "文章不存在"}), 404
 
-    user_id = session["user_id"]
+    user_id = request.user_id
     db_manager.update_article(article_id, user_id, status="writing")
     task_id = db_manager.create_ai_task("write", user_id, article_id=article_id)
-    return jsonify({"task_id": task_id, "message": "AI写作任务已提交"})
+
+    # 后台线程实际执行AI写作（非阻塞）
+    thread = threading.Thread(
+        target=_execute_ai_writing,
+        args=(article_id, task_id, user_id, custom_prompt),
+        daemon=True
+    )
+    thread.start()
+
+    return jsonify({"task_id": task_id, "message": "AI写作任务已提交", "status": "writing"})
+
+
+def _execute_ai_writing(article_id, task_id, user_id, custom_prompt=""):
+    """后台执行AI写作——生成文章内容并回写到数据库"""
+    try:
+        # 模拟思考时间
+        time.sleep(2)
+
+        article = db_manager.get_article_by_id(article_id)
+        if not article:
+            return
+
+        title = article["title"] or "未命名文章"
+        topic_info = ""
+        if article["topic_id"]:
+            topic = db_manager.get_topic_by_id(article["topic_id"])
+            if topic:
+                source = topic["source"] if topic["source"] else "未知"
+                summary = topic["summary"] if topic["summary"] else (topic["topic_reason"] if topic["topic_reason"] else "暂无")
+                topic_info = f"\n\n## 选题背景\n来源：{source}\n摘要：{summary}\n"
+
+        # 加载知识库内容
+        kb_context = _load_knowledge_context()
+
+        # 生成文章内容（通过 ai_writer 模块，支持 template/DeepSeek/OpenAI/混元）
+        content = ai_writer.generate_article(title, topic_info, kb_context, custom_prompt)
+
+        # 更新文章内容和状态
+        db_manager.update_article(
+            article_id, user_id,
+            content=content,
+            word_count=len(content),
+            status="written"
+        )
+        db_manager.update_task_status(task_id, "completed", result=f"生成 {len(content)} 字")
+
+        # 记录编辑
+        conn = db_manager.get_db()
+        conn.execute(
+            """INSERT INTO article_edits (article_id, user_id, action)
+               VALUES (?, ?, 'ai_write')""",
+            (article_id, user_id)
+        )
+        conn.commit()
+        conn.close()
+
+    except Exception as e:
+        try:
+            db_manager.update_article(article_id, user_id, status="topic_selected")
+            db_manager.update_task_status(task_id, "failed", error_message=str(e))
+        except:
+            pass
+
+
+def _load_knowledge_context():
+    """加载知识库内容作为AI写作上下文"""
+    context_parts = []
+    kb_files = {
+        "product/positioning.md": "产品定位",
+        "company/data.md": "公司数据",
+        "updates/changelog.md": "产品更新",
+        "writing/style-guide.md": "写作风格指南"
+    }
+    for rel_path, label in kb_files.items():
+        full_path = os.path.join(KNOWLEDGE_BASE_DIR, rel_path)
+        if os.path.exists(full_path):
+            try:
+                with open(full_path, "r", encoding="utf-8") as f:
+                    content = f.read()[:2000]  # 限制长度
+                context_parts.append(f"【{label}】\n{content}")
+            except:
+                pass
+    return "\n\n".join(context_parts) if context_parts else ""
 
 
 @app.post("/api/tasks/layout")
@@ -247,7 +350,7 @@ def api_request_layout():
     if not article:
         return jsonify({"error": "文章不存在"}), 404
 
-    user_id = session["user_id"]
+    user_id = request.user_id
     db_manager.update_article(article_id, user_id, status="formatting")
     task_id = db_manager.create_ai_task("layout", user_id, article_id=article_id)
     return jsonify({"task_id": task_id, "message": "AI排版任务已提交"})
@@ -258,7 +361,7 @@ def api_request_layout():
 def api_request_analyze():
     data = request.get_json()
     article_id = data.get("article_id")
-    user_id = session["user_id"]
+    user_id = request.user_id
     task_id = db_manager.create_ai_task("analyze", user_id, article_id=article_id)
     return jsonify({"task_id": task_id, "message": "AI分析任务已提交"})
 
@@ -327,7 +430,7 @@ def api_import_metrics():
             "follow_subs": int(row.get("follow_subs", row.get("关注", 0))),
         })
 
-    user_id = session["user_id"]
+    user_id = request.user_id
     db_manager.import_metrics(article_id, metrics_data, user_id)
     return jsonify({"message": f"已导入 {len(metrics_data)} 条数据"})
 
@@ -365,7 +468,7 @@ def api_import_knowledge():
 
     file = request.files["file"]
     category = request.form.get("category", "general")
-    user_id = session["user_id"]
+    user_id = request.user_id
 
     filename = file.filename
     if filename.endswith(".md"):
@@ -374,13 +477,11 @@ def api_import_knowledge():
         kid = db_manager.add_knowledge(category, title, content, filename, "md", user_id)
         return jsonify({"id": kid, "message": "MD文件已导入"})
     elif filename.endswith(".pdf"):
-        # PDF需要额外处理，先保存文件
         upload_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                   "knowledge-base", "import", "pdf")
         os.makedirs(upload_dir, exist_ok=True)
         filepath = os.path.join(upload_dir, filename)
         file.save(filepath)
-        # 简单提取文本（后续可增强）
         title = filename.replace(".pdf", "")
         content = f"[PDF文件: {filename}]"
         kid = db_manager.add_knowledge(category, title, content, filepath, "pdf", user_id)
@@ -418,6 +519,16 @@ def api_admin_create_user():
     return jsonify({"id": user_id, "message": "用户已创建"}), 201
 
 
+@app.get("/api/admin/users/<int:user_id>")
+@auth.admin_required
+def api_admin_user_detail(user_id):
+    """管理员查看单个用户详情（含密码哈希）"""
+    user = db_manager.get_user_by_id(user_id)
+    if not user:
+        return jsonify({"error": "用户不存在"}), 404
+    return jsonify(dict(user))
+
+
 @app.put("/api/admin/users/<int:user_id>")
 @auth.admin_required
 def api_admin_update_user(user_id):
@@ -440,21 +551,161 @@ def api_admin_update_user(user_id):
 
 
 # ============================================================
-# 静态文件服务
+# 账号管理路由
 # ============================================================
 
+@app.get("/api/accounts")
+@auth.login_required
+def api_accounts():
+    user = auth.get_current_user()
+    if user["role"] == "admin":
+        accounts = db_manager.get_all_accounts()
+    else:
+        accounts = db_manager.get_accounts_by_user(user["id"])
+    return jsonify([dict(a) for a in accounts])
+
+
+@app.post("/api/accounts")
+@auth.login_required
+def api_create_account():
+    data = request.get_json()
+    if not data or not data.get("name"):
+        return jsonify({"error": "请填写账号名称"}), 400
+    user_id = request.user_id
+    aid = db_manager.create_account(
+        user_id=user_id,
+        name=data["name"],
+        wechat_id=data.get("wechat_id"),
+        positioning=data.get("positioning"),
+        track=data.get("track"),
+        audience=data.get("audience"),
+        style=data.get("style"),
+        notes=data.get("notes")
+    )
+    return jsonify({"id": aid, "message": "账号已创建"}), 201
+
+
+@app.get("/api/accounts/<int:account_id>")
+@auth.login_required
+def api_account_detail(account_id):
+    account = db_manager.get_account_by_id(account_id)
+    if not account:
+        return jsonify({"error": "账号不存在"}), 404
+    return jsonify(dict(account))
+
+
+@app.put("/api/accounts/<int:account_id>")
+@auth.login_required
+def api_update_account(account_id):
+    account = db_manager.get_account_by_id(account_id)
+    if not account:
+        return jsonify({"error": "账号不存在"}), 404
+    user = auth.get_current_user()
+    if user["role"] != "admin" and account["user_id"] != user["id"]:
+        return jsonify({"error": "无权修改此账号"}), 403
+
+    data = request.get_json()
+    allowed = ("name", "wechat_id", "positioning", "track", "audience", "style", "notes")
+    update_data = {k: v for k, v in data.items() if k in allowed}
+    if update_data:
+        db_manager.update_account(account_id, **update_data)
+    return jsonify({"message": "已更新"})
+
+
+@app.delete("/api/accounts/<int:account_id>")
+@auth.login_required
+def api_delete_account(account_id):
+    account = db_manager.get_account_by_id(account_id)
+    if not account:
+        return jsonify({"error": "账号不存在"}), 404
+    user = auth.get_current_user()
+    if user["role"] != "admin" and account["user_id"] != user["id"]:
+        return jsonify({"error": "无权删除此账号"}), 403
+    db_manager.delete_account(account_id)
+    return jsonify({"message": "已删除"})
+
+
+@app.post("/api/accounts/<int:account_id>/articles")
+@auth.login_required
+def api_account_add_article(account_id):
+    """手动录入文章数据到指定账号"""
+    account = db_manager.get_account_by_id(account_id)
+    if not account:
+        return jsonify({"error": "账号不存在"}), 404
+    user = auth.get_current_user()
+    if user["role"] != "admin" and account["user_id"] != user["id"]:
+        return jsonify({"error": "无权操作此账号"}), 403
+
+    data = request.get_json()
+    if not data or not data.get("title"):
+        return jsonify({"error": "请填写文章标题"}), 400
+
+    article_id = db_manager.create_manual_article(
+        account_id=account_id,
+        title=data["title"],
+        source_url=data.get("source_url"),
+        published_at=data.get("published_at"),
+        created_by=user["id"],
+        reads=data.get("reads", 0),
+        likes=data.get("likes", 0),
+        shares=data.get("shares", 0),
+        comments=data.get("comments", 0),
+        favorites=data.get("favorites", 0),
+        follow_subs=data.get("follow_subs", 0)
+    )
+    return jsonify({"id": article_id, "message": "文章数据已录入"}), 201
+
+
+# ============================================================
+# 静态文件服务（带JWT认证拦截）
+# ============================================================
+
+AUTH_WHITELIST = {"/login.html", "/api/auth/login", "/api/auth/logout"}
+
+
+def _check_auth_for_static():
+    """检查 JWT，已登录返回 True，否则返回 False"""
+    token = request.cookies.get(auth.JWT_COOKIE_NAME)
+    if not token:
+        return False
+    payload = auth.decode_token(token)
+    if not payload:
+        return False
+    request.user_id = payload["user_id"]
+    request.user_role = payload["role"]
+    return True
+
+
 @app.route("/")
-def index():
-    frontend_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")
-    return send_from_directory(frontend_dir, "index.html")
+@app.route("/login.html")
+def serve_static_root():
+    path = request.path
+    # login.html 和登录 API 无需认证
+    if path == "/login.html":
+        return send_from_directory(FRONTEND_DIR, "login.html")
+
+    # 其他所有页面检查 JWT
+    if not _check_auth_for_static():
+        return send_from_directory(FRONTEND_DIR, "login.html")
+
+    return send_from_directory(FRONTEND_DIR, "index.html")
 
 
 @app.route("/<path:path>")
 def static_files(path):
-    frontend_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")
-    if os.path.exists(os.path.join(frontend_dir, path)):
-        return send_from_directory(frontend_dir, path)
-    return send_from_directory(frontend_dir, "index.html")
+    # CSS/JS/图片等静态资源直接放行（不影响安全）
+    if path.endswith((".css", ".js", ".png", ".jpg", ".svg", ".ico", ".woff", ".woff2", ".ttf")):
+        file_path = os.path.join(FRONTEND_DIR, path)
+        if os.path.exists(file_path):
+            return send_from_directory(FRONTEND_DIR, path)
+        return jsonify({"error": "文件不存在"}), 404
+
+    # 其他路径（如直接访问 /topics）检查 JWT
+    if not _check_auth_for_static():
+        return send_from_directory(FRONTEND_DIR, "login.html")
+
+    # 已登录 → 返回 index.html（SPA 前端接管路由）
+    return send_from_directory(FRONTEND_DIR, "index.html")
 
 
 if __name__ == "__main__":

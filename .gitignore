@@ -19,3 +19,9 @@ data/*.json
 # 环境
 backend/venv/
 *.log
+
+# 临时文件
+cookies.txt
+data/*.bak*
+data/*.debug
+output/

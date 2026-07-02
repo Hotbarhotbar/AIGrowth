@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""数据库初始化脚本 - 创建所有9张表 + 默认管理员账号"""
+"""数据库初始化脚本 - 创建所有11张表 + 默认管理员账号"""
 
 import sqlite3
 import hashlib
@@ -67,6 +67,7 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             topic_id INTEGER REFERENCES hot_topics(id),
             title TEXT NOT NULL,
+            source_url TEXT,
             content TEXT,
             formatted_content TEXT,
             status TEXT DEFAULT 'topic_selected',
@@ -154,12 +155,46 @@ def init_db():
         )
     """)
 
+    # 10. 微信公众号账号表
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS accounts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER REFERENCES users(id) NOT NULL,
+            name TEXT NOT NULL,
+            wechat_id TEXT,
+            positioning TEXT,
+            track TEXT,
+            audience TEXT,
+            style TEXT,
+            notes TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    # 11. 账号运营分析报告表
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS account_reports (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            account_id INTEGER REFERENCES accounts(id) NOT NULL,
+            report_type TEXT DEFAULT 'operations',
+            period_start DATE,
+            period_end DATE,
+            summary TEXT,
+            suggestions TEXT,
+            topic_ideas TEXT,
+            generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
     # 创建索引
     c.execute("CREATE INDEX IF NOT EXISTS idx_topics_fetched ON hot_topics(fetched_at)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_articles_status ON articles(status)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_articles_created_by ON articles(created_by)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_tasks_status ON ai_tasks(status)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_selections_topic ON topic_selections(topic_id)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_accounts_user_id ON accounts(user_id)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_articles_account_id ON articles(account_id)")
 
     # 创建默认管理员账号
     c.execute("SELECT COUNT(*) FROM users WHERE role='admin'")

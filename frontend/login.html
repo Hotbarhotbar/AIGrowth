@@ -51,7 +51,9 @@
           btn.disabled = false;
           btn.textContent = "登 录";
         } else {
-          window.location.href = "/";
+          // 保存 JWT token
+          if (data.token) localStorage.setItem("auth_token", data.token);
+          window.location.replace("/");
         }
       } catch (err) {
         errorDiv.textContent = "网络错误，请检查服务是否运行";

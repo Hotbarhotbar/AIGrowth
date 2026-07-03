@@ -139,7 +139,8 @@ function navigate(page, params = {}, skipHistory = false) {
     history.pushState({ page, params }, "", `/#${page}`);
   }
   const pages = { topics: renderTopics, editor: renderEditor, articles: renderArticles,
-                  accounts: renderAccounts, analytics: renderAnalytics, admin: renderAdmin };
+                  accounts: renderAccounts, analytics: renderAnalytics, admin: renderAdmin,
+                  "account-analytics": renderAccountAnalytics };
   (pages[page] || renderTopics)();
 }
 
@@ -692,6 +693,7 @@ async function loadAccounts() {
             <button class="btn btn-outline btn-sm" onclick="showAccountModal(${a.id})">编辑</button>
             <button class="btn btn-outline btn-sm" onclick="viewAccount(${a.id})" style="margin-left:4px">详情</button>
             <button class="btn btn-outline btn-sm" onclick="showImportArticleModal(${a.id}, '${escapeHtml(a.name).replace(/'/g,"\\'")}')" style="margin-left:4px">录入文章</button>
+            <button class="btn btn-primary btn-sm" onclick="navigate('account-analytics',{accountId:${a.id}})" style="margin-left:4px">分析</button>
             <button class="btn btn-danger btn-sm" onclick="deleteAccount(${a.id})" style="margin-left:4px">删除</button>
           </td>
         </tr>`).join("")}</tbody></table></div>`;
@@ -1104,6 +1106,261 @@ async function renderAnalytics() {
 
   } catch (e) {
     document.getElementById("analyticsBody").innerHTML = `<div class="card"><p style="color:var(--danger)">${e.message}</p></div>`;
+  }
+}
+
+// ============================================================
+// 账号分析页（单账号维度：数据概览 / 文章列表 / AI 建议）
+// ============================================================
+
+let _accountAnalyticsId = null;
+let _accountAnalyticsTab = "overview";
+let _accountSuggestPollTimer = null;
+
+async function renderAccountAnalytics() {
+  // 从 URL 读 account_id（支持直接访问）
+  const params = new URLSearchParams(window.location.search);
+  const idFromUrl = parseInt(params.get("account_id"));
+  const accountId = idFromUrl || (typeof currentArticleId === "number" ? currentArticleId : null) || _accountAnalyticsId;
+  if (!accountId) {
+    document.getElementById("pageContent").innerHTML =
+      `<div class="card"><p style="color:var(--danger)">缺少 account_id 参数</p></div>`;
+    return;
+  }
+  _accountAnalyticsId = accountId;
+
+  const c = document.getElementById("pageContent");
+  c.innerHTML = `<div class="page-header">
+      <h2 id="aaTitle">账号分析 <span style="font-size:14px;color:var(--gray-400)">加载中...</span></h2>
+      <div class="page-desc">单账号数据维度分析 + AI 运营建议</div>
+    </div>
+    <div id="aaTabs"></div>
+    <div id="aaBody"><div class="loading-spinner"><div class="spinner"></div></div></div>`;
+
+  try {
+    const account = await api(`/api/accounts/${accountId}`);
+    document.getElementById("aaTitle").innerHTML = `账号分析 <span style="font-size:14px;color:var(--gray-500)">· ${escapeHtml(account.name)} · ${escapeHtml(account.track || "未设赛道")}</span>`;
+
+    document.getElementById("aaTabs").innerHTML = `
+      <div class="tab-bar">
+        <a class="tab-pill ${_accountAnalyticsTab === "overview" ? "active" : ""}" onclick="switchAccountAnalyticsTab('overview')">数据概览</a>
+        <a class="tab-pill ${_accountAnalyticsTab === "articles" ? "active" : ""}" onclick="switchAccountAnalyticsTab('articles')">文章列表</a>
+        <a class="tab-pill ${_accountAnalyticsTab === "ai" ? "active" : ""}" onclick="switchAccountAnalyticsTab('ai')">AI 建议</a>
+      </div>`;
+
+    if (_accountAnalyticsTab === "overview") return renderAccountOverviewTab(accountId);
+    if (_accountAnalyticsTab === "articles") return renderAccountArticlesTab(accountId);
+    return renderAccountAITab(accountId);
+  } catch (e) {
+    document.getElementById("aaBody").innerHTML = `<div class="card"><p style="color:var(--danger)">${e.message}</p></div>`;
+  }
+}
+
+function switchAccountAnalyticsTab(tab) {
+  _accountAnalyticsTab = tab;
+  // 切走 AI tab 时清理轮询
+  if (tab !== "ai" && _accountSuggestPollTimer) {
+    clearInterval(_accountSuggestPollTimer);
+    _accountSuggestPollTimer = null;
+  }
+  renderAccountAnalytics();
+}
+
+// ---------- Tab 1: 数据概览 ----------
+async function renderAccountOverviewTab(accountId) {
+  const body = document.getElementById("aaBody");
+  body.innerHTML = `<div class="loading-spinner"><div class="spinner"></div></div>`;
+  try {
+    // 复用 get_metrics_by_account... 简化：直接调 /api/metrics 取全量然后筛
+    const allMetrics = await api("/api/metrics");
+    const articles = await api("/api/articles?limit=200");
+    const accArticles = articles.filter(a => a.account_id === accountId);
+    const accArticleIds = new Set(accArticles.map(a => a.id));
+    const accMetrics = allMetrics.filter(m => accArticleIds.has(m.id));
+
+    const totalReads = accMetrics.reduce((s, m) => s + (m.total_reads || 0), 0);
+    const totalLikes = accMetrics.reduce((s, m) => s + (m.total_likes || 0), 0);
+    const totalShares = accMetrics.reduce((s, m) => s + (m.total_shares || 0), 0);
+    const totalFollow = accMetrics.reduce((s, m) => s + (m.total_follow_subs || 0), 0);
+
+    let html = "";
+    html += `<div class="stats-row">
+      <div class="stat-card"><div class="stat-value">${totalReads.toLocaleString()}</div><div class="stat-label">总阅读量</div></div>
+      <div class="stat-card"><div class="stat-value">${totalLikes.toLocaleString()}</div><div class="stat-label">总点赞</div></div>
+      <div class="stat-card"><div class="stat-value">${totalShares.toLocaleString()}</div><div class="stat-label">总分享</div></div>
+      <div class="stat-card"><div class="stat-value">${totalFollow.toLocaleString()}</div><div class="stat-label">新增关注</div></div>
+      <div class="stat-card"><div class="stat-value">${accArticles.length}</div><div class="stat-label">文章数</div></div>
+    </div>`;
+
+    if (accMetrics.length > 0) {
+      html += `<div class="card"><div class="card-title">文章阅读量对比</div><div class="chart-container"><canvas id="accReadsChart"></canvas></div></div>`;
+    } else {
+      html += `<div class="card"><p style="color:var(--gray-400);text-align:center;padding:40px">暂无数据。在「账号管理」中录入文章，或在「数据分析」页通过 CSV 导入。</p></div>`;
+    }
+
+    body.innerHTML = html;
+
+    if (accMetrics.length > 0) {
+      const ctx = document.getElementById("accReadsChart");
+      if (charts.accReads) charts.accReads.destroy();
+      charts.accReads = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: accMetrics.map(m => (m.title || "").substring(0, 18)),
+          datasets: [
+            { label: "阅读量", data: accMetrics.map(m => m.total_reads || 0), backgroundColor: "rgba(79,70,229,0.6)" },
+            { label: "点赞", data: accMetrics.map(m => m.total_likes || 0), backgroundColor: "rgba(16,185,129,0.6)" },
+            { label: "分享", data: accMetrics.map(m => m.total_shares || 0), backgroundColor: "rgba(245,158,11,0.6)" },
+          ],
+        },
+        options: { responsive: true, maintainAspectRatio: false },
+      });
+    }
+  } catch (e) {
+    body.innerHTML = `<div class="card"><p style="color:var(--danger)">${e.message}</p></div>`;
+  }
+}
+
+// ---------- Tab 2: 文章列表 ----------
+async function renderAccountArticlesTab(accountId) {
+  const body = document.getElementById("aaBody");
+  body.innerHTML = `<div class="loading-spinner"><div class="spinner"></div></div>`;
+  try {
+    const articles = await api("/api/articles?limit=200");
+    const allMetrics = await api("/api/metrics");
+    const metricsMap = {};
+    allMetrics.forEach(m => { metricsMap[m.id] = m; });
+    const accArticles = articles
+      .filter(a => a.account_id === accountId)
+      .sort((a, b) => new Date(b.published_at || b.created_at) - new Date(a.published_at || a.created_at));
+
+    if (accArticles.length === 0) {
+      body.innerHTML = `<div class="card"><p style="color:var(--gray-400);text-align:center;padding:40px">该账号下暂无文章</p></div>`;
+      return;
+    }
+
+    let html = `<div class="card"><table>
+      <thead><tr><th>标题</th><th>状态</th><th>阅读</th><th>点赞</th><th>分享</th><th>关注</th><th>发布日期</th></tr></thead>
+      <tbody>${accArticles.map(a => {
+        const m = metricsMap[a.id] || {};
+        return `<tr>
+          <td><strong>${escapeHtml(a.title)}</strong></td>
+          <td>${escapeHtml(a.status || "-")}</td>
+          <td>${(m.total_reads || 0).toLocaleString()}</td>
+          <td>${(m.total_likes || 0).toLocaleString()}</td>
+          <td>${(m.total_shares || 0).toLocaleString()}</td>
+          <td>${(m.total_follow_subs || 0).toLocaleString()}</td>
+          <td>${fmtTime(a.published_at || a.created_at)}</td>
+        </tr>`;
+      }).join("")}</tbody></table></div>`;
+    body.innerHTML = html;
+  } catch (e) {
+    body.innerHTML = `<div class="card"><p style="color:var(--danger)">${e.message}</p></div>`;
+  }
+}
+
+// ---------- Tab 3: AI 建议 ----------
+async function renderAccountAITab(accountId) {
+  const body = document.getElementById("aaBody");
+  body.innerHTML = `<div class="loading-spinner"><div class="spinner"></div></div>`;
+  try {
+    const status = await api(`/api/accounts/${accountId}/suggest-status`);
+    const reports = await api(`/api/accounts/${accountId}/reports?limit=10`);
+
+    const cooldownSec = status.cooldown_remaining || 0;
+    const allowed = status.allowed;
+
+    let html = "";
+    // 操作区
+    html += `<div class="card">
+      <div class="card-title">AI 运营建议</div>
+      <p style="font-size:13px;color:var(--gray-500);margin-bottom:12px">基于账号画像 + 近30天数据，由大模型生成结构化建议（summary / suggestions / topic_ideas）</p>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <button class="btn btn-primary" id="genSuggestBtn" ${allowed ? "" : "disabled"} onclick="triggerAccountSuggest(${accountId})">
+          ${allowed ? "🤖 生成新建议" : `⏳ 冷却中（${formatCooldown(cooldownSec)}）`}
+        </button>
+        <span style="font-size:12px;color:var(--gray-400)" id="suggestStatusText">
+          ${status.last_report_at ? `上次生成：${fmtTime(status.last_report_at)}` : "暂无历史建议"}
+        </span>
+      </div>
+      <div id="suggestSpinner" style="display:none;margin-top:12px">
+        <div class="loading-spinner"><div class="spinner"></div></div>
+        <p style="font-size:12px;color:var(--gray-400);text-align:center;margin-top:8px">AI 正在分析账号数据，最长约 60 秒…</p>
+      </div>
+    </div>`;
+
+    // 历史报告
+    html += `<div class="card">
+      <div class="card-title">历史建议（${reports.length} 条）</div>`;
+    if (reports.length === 0) {
+      html += `<p style="color:var(--gray-400);text-align:center;padding:40px">暂无历史建议，点击上方按钮生成</p>`;
+    } else {
+      reports.forEach((r, idx) => {
+        const isLatest = idx === 0;
+        html += `<div style="border:1px solid ${isLatest ? "var(--primary)" : "var(--gray-200)"};border-radius:8px;padding:16px;margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <strong>${isLatest ? "📌 最新建议" : "历史报告"} · ${r.period_start} ~ ${r.period_end}</strong>
+            <span style="font-size:12px;color:var(--gray-400)">${fmtTime(r.generated_at)}</span>
+          </div>
+          ${r.summary ? `<div style="background:var(--gray-50);padding:12px;border-radius:6px;margin-bottom:12px;font-size:13px;line-height:1.7">${escapeHtml(r.summary).replace(/\n/g, "<br>")}</div>` : ""}
+          ${r.suggestions ? `<div style="margin-bottom:12px">
+            <div style="font-size:13px;font-weight:600;margin-bottom:6px">📋 建议</div>
+            <div style="font-size:13px;line-height:1.7;white-space:pre-line;color:var(--gray-700)">${escapeHtml(r.suggestions)}</div>
+          </div>` : ""}
+          ${(r.topic_ideas && r.topic_ideas.length > 0) ? `<div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:6px">💡 选题方向</div>
+            <div style="display:grid;gap:8px">
+              ${r.topic_ideas.map(t => `<div style="background:#fef3c7;padding:10px 12px;border-radius:6px;border-left:3px solid #f59e0b">
+                <div style="font-weight:600;font-size:13px;margin-bottom:4px">${escapeHtml(t.title || "")}</div>
+                ${t.angle ? `<div style="font-size:12px;color:var(--gray-600);margin-bottom:4px">切入：${escapeHtml(t.angle)}</div>` : ""}
+                ${t.expected_effect ? `<div style="font-size:12px;color:var(--gray-600)">预期：${escapeHtml(t.expected_effect)}</div>` : ""}
+              </div>`).join("")}
+            </div>
+          </div>` : ""}
+        </div>`;
+      });
+    }
+    html += `</div>`;
+
+    body.innerHTML = html;
+  } catch (e) {
+    body.innerHTML = `<div class="card"><p style="color:var(--danger)">${e.message}</p></div>`;
+  }
+}
+
+function formatCooldown(sec) {
+  if (sec <= 0) return "0秒";
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  if (m > 0) return `${m}分${s}秒`;
+  return `${s}秒`;
+}
+
+async function triggerAccountSuggest(accountId) {
+  const btn = document.getElementById("genSuggestBtn");
+  const spinner = document.getElementById("suggestSpinner");
+  if (btn) { btn.disabled = true; btn.textContent = "生成中…"; }
+  if (spinner) spinner.style.display = "";
+
+  try {
+    const r = await api(`/api/accounts/${accountId}/suggest`, { method: "POST", body: "{}" });
+    if (r.code === "cooldown") {
+      toast(`冷却中，${r.cooldown_remaining}秒后再试`);
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = `⏳ 冷却中（${formatCooldown(r.cooldown_remaining)}）`;
+      }
+      return;
+    }
+    // 成功
+    const tag = r.mode === "llm" ? "✅ AI 建议已生成" : "⚠️ AI 未配置，已生成占位建议";
+    toast(tag, 4000);
+    renderAccountAITab(accountId);
+  } catch (e) {
+    toast("生成失败: " + e.message);
+    if (btn) { btn.disabled = false; btn.textContent = "🤖 生成新建议"; }
+  } finally {
+    if (spinner) spinner.style.display = "none";
   }
 }
 

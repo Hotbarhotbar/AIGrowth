@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import db_manager
 import auth
 import ai_writer
+import ai_helper
 
 # 知识库基础路径
 KNOWLEDGE_BASE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "knowledge-base")
@@ -738,6 +739,76 @@ def api_account_add_article(account_id):
         follow_subs=data.get("follow_subs", 0)
     )
     return jsonify({"id": article_id, "message": "文章数据已录入"}), 201
+
+
+@app.get("/api/accounts/<int:account_id>/reports")
+@auth.login_required
+def api_account_reports(account_id):
+    """获取账号的AI运营建议历史"""
+    account = db_manager.get_account_by_id(account_id)
+    if not account:
+        return jsonify({"error": "账号不存在"}), 404
+    user = auth.get_current_user()
+    if user["role"] != "admin" and account["user_id"] != user["id"]:
+        return jsonify({"error": "无权查看此账号"}), 403
+
+    limit = request.args.get("limit", 20, type=int)
+    reports = db_manager.get_reports_by_account(account_id, limit=limit)
+    # 解析 topic_ideas JSON
+    out = []
+    for r in reports:
+        d = dict(r)
+        if d.get("topic_ideas"):
+            try:
+                d["topic_ideas"] = json.loads(d["topic_ideas"])
+            except (json.JSONDecodeError, TypeError):
+                d["topic_ideas"] = []
+        else:
+            d["topic_ideas"] = []
+        out.append(d)
+    return jsonify(out)
+
+
+@app.get("/api/accounts/<int:account_id>/suggest-status")
+@auth.login_required
+def api_account_suggest_status(account_id):
+    """查询账号AI建议冷却状态"""
+    account = db_manager.get_account_by_id(account_id)
+    if not account:
+        return jsonify({"error": "账号不存在"}), 404
+    user = auth.get_current_user()
+    if user["role"] != "admin" and account["user_id"] != user["id"]:
+        return jsonify({"error": "无权查看此账号"}), 403
+
+    allowed, remaining = ai_helper.check_cooldown(account_id)
+    last_reports = db_manager.get_reports_by_account(account_id, limit=1)
+    last_at = last_reports[0]["generated_at"] if last_reports else None
+    return jsonify({
+        "allowed": allowed,
+        "cooldown_remaining": remaining,
+        "cooldown_total": ai_helper.SUGGEST_COOLDOWN_SEC,
+        "last_report_at": last_at,
+    })
+
+
+@app.post("/api/accounts/<int:account_id>/suggest")
+@auth.login_required
+def api_account_suggest(account_id):
+    """触发AI运营建议生成（手动同步调用，前端轮询结果）"""
+    account = db_manager.get_account_by_id(account_id)
+    if not account:
+        return jsonify({"error": "账号不存在"}), 404
+    user = auth.get_current_user()
+    if user["role"] != "admin" and account["user_id"] != user["id"]:
+        return jsonify({"error": "无权操作此账号"}), 403
+
+    result = ai_helper.generate_account_suggestion(account_id)
+
+    # 冷却中
+    if result.get("code") == "cooldown":
+        return jsonify(result), 429
+
+    return jsonify(result)
 
 
 # ============================================================

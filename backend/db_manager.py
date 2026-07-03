@@ -746,3 +746,144 @@ def create_manual_article(account_id, title, created_by, source_url=None,
     conn.commit()
     conn.close()
     return article_id
+
+
+# ============================================================
+# Admin 总览
+# ============================================================
+
+def get_admin_overview(days=30):
+    """Admin 总览：平台 + 成员 + 账号 + 30天趋势
+    返回 dict:
+      totals: {users, accounts, articles, metrics_rows, total_reads, total_likes, total_shares}
+      users:  [{id, username, display_name, role, is_active, account_count,
+                total_articles, total_reads, total_likes, total_shares,
+                accounts: [{id, name, track, article_count, reads, likes, shares}]}]
+      trend_30d: [{date, reads, likes, shares, articles_published}]
+    """
+    import json
+    from datetime import datetime, timedelta
+
+    conn = get_db()
+    conn.row_factory = None  # 走默认 tuple，最后手工转
+
+    # ---------- 1. 平台总览 ----------
+    platform = conn.execute("""
+        SELECT
+          (SELECT COUNT(*) FROM users) AS users,
+          (SELECT COUNT(*) FROM accounts) AS accounts,
+          (SELECT COUNT(*) FROM articles) AS articles,
+          (SELECT COUNT(*) FROM article_metrics) AS metrics_rows,
+          (SELECT COALESCE(SUM(reads),0)   FROM article_metrics) AS total_reads,
+          (SELECT COALESCE(SUM(likes),0)   FROM article_metrics) AS total_likes,
+          (SELECT COALESCE(SUM(shares),0)  FROM article_metrics) AS total_shares
+    """).fetchone()
+    totals = {
+        "users": platform[0], "accounts": platform[1], "articles": platform[2],
+        "metrics_rows": platform[3],
+        "total_reads": platform[4] or 0, "total_likes": platform[5] or 0, "total_shares": platform[6] or 0,
+    }
+
+    # ---------- 2. 每个成员的总览 ----------
+    # 用一个 CTE 一次性聚合账号维度的数据，避免 N+1
+    user_rows = conn.execute("""
+        SELECT
+          u.id, u.username, u.display_name, u.role, u.is_active,
+          COUNT(DISTINCT a.id)  AS account_count,
+          COALESCE(SUM(ac_agg.article_count), 0)  AS total_articles,
+          COALESCE(SUM(ac_agg.total_reads), 0)    AS total_reads,
+          COALESCE(SUM(ac_agg.total_likes), 0)    AS total_likes,
+          COALESCE(SUM(ac_agg.total_shares), 0)   AS total_shares
+        FROM users u
+        LEFT JOIN accounts a ON a.user_id = u.id
+        LEFT JOIN (
+          SELECT
+            art.account_id,
+            COUNT(DISTINCT art.id) AS article_count,
+            COALESCE(SUM(m.reads), 0)  AS total_reads,
+            COALESCE(SUM(m.likes), 0)  AS total_likes,
+            COALESCE(SUM(m.shares), 0) AS total_shares
+          FROM articles art
+          LEFT JOIN article_metrics m ON m.article_id = art.id
+          WHERE art.account_id IS NOT NULL
+          GROUP BY art.account_id
+        ) ac_agg ON ac_agg.account_id = a.id
+        GROUP BY u.id
+        ORDER BY u.role DESC, u.id
+    """).fetchall()
+
+    users = []
+    for r in user_rows:
+        uid = r[0]
+        # 每个用户下的账号详情
+        acc_rows = conn.execute("""
+            SELECT
+              a.id, a.name, a.track,
+              COUNT(DISTINCT art.id) AS article_count,
+              COALESCE(SUM(m.reads),0)  AS total_reads,
+              COALESCE(SUM(m.likes),0)  AS total_likes,
+              COALESCE(SUM(m.shares),0) AS total_shares
+            FROM accounts a
+            LEFT JOIN articles art ON art.account_id = a.id
+            LEFT JOIN article_metrics m ON m.article_id = art.id
+            WHERE a.user_id = ?
+            GROUP BY a.id
+            ORDER BY a.created_at DESC
+        """, (uid,)).fetchall()
+
+        accounts = [{
+            "id": ar[0], "name": ar[1], "track": ar[2],
+            "article_count": ar[3] or 0,
+            "total_reads": ar[4] or 0, "total_likes": ar[5] or 0, "total_shares": ar[6] or 0,
+        } for ar in acc_rows]
+
+        users.append({
+            "id": uid, "username": r[1], "display_name": r[2],
+            "role": r[3], "is_active": bool(r[4]),
+            "account_count": r[5] or 0,
+            "total_articles": r[6] or 0,
+            "total_reads": r[7] or 0, "total_likes": r[8] or 0, "total_shares": r[9] or 0,
+            "accounts": accounts,
+        })
+
+    # ---------- 3. 30天日趋势 ----------
+    cutoff_date = (datetime.now() - timedelta(days=days-1)).strftime("%Y-%m-%d")
+    trend_rows = conn.execute("""
+        SELECT
+          m.metric_date,
+          COALESCE(SUM(m.reads),0)  AS reads,
+          COALESCE(SUM(m.likes),0)  AS likes,
+          COALESCE(SUM(m.shares),0) AS shares,
+          COUNT(DISTINCT m.article_id) AS articles_with_data
+        FROM article_metrics m
+        WHERE m.metric_date >= ?
+        GROUP BY m.metric_date
+        ORDER BY m.metric_date
+    """, (cutoff_date,)).fetchall()
+    trend = [{
+        "date": tr[0], "reads": tr[1] or 0, "likes": tr[2] or 0, "shares": tr[3] or 0,
+        "articles_with_data": tr[4] or 0,
+    } for tr in trend_rows]
+
+    # 发文数趋势（基于 articles.published_at）
+    pub_rows = conn.execute("""
+        SELECT
+          substr(published_at, 1, 10) AS pub_date,
+          COUNT(*) AS cnt
+        FROM articles
+        WHERE published_at IS NOT NULL
+          AND substr(published_at, 1, 10) >= ?
+        GROUP BY pub_date
+        ORDER BY pub_date
+    """, (cutoff_date,)).fetchall()
+    pub_map = {pr[0]: pr[1] for pr in pub_rows}
+    for t in trend:
+        t["articles_published"] = pub_map.get(t["date"], 0)
+
+    conn.close()
+    return {
+        "totals": totals,
+        "users": users,
+        "trend_30d": trend,
+        "period_days": days,
+    }

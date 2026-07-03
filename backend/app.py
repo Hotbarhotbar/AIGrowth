@@ -579,6 +579,19 @@ def api_import_knowledge():
 # 管理员路由
 # ============================================================
 
+@app.get("/api/admin/overview")
+@auth.admin_required
+def api_admin_overview():
+    """平台总览：用户/账号/文章/数据 + 30天趋势
+    Query: ?days=30 (默认 30)
+    """
+    days = request.args.get("days", default=30, type=int)
+    if days < 1 or days > 365:
+        return jsonify({"error": "days 必须在 1-365 之间"}), 400
+    overview = db_manager.get_admin_overview(days=days)
+    return jsonify(overview)
+
+
 @app.get("/api/admin/users")
 @auth.admin_required
 def api_admin_users():

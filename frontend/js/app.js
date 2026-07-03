@@ -1367,6 +1367,97 @@ async function triggerAccountSuggest(accountId) {
 // ============================================================
 // 管理面板
 // ============================================================
+function renderAdminOverviewPanel(ov) {
+  const t = ov.totals || {};
+  const fmt = n => (n || 0).toLocaleString("zh-CN");
+  const memberUsers = (ov.users || []).filter(u => u.role !== "admin");
+  const memberAccountCount = memberUsers.reduce((s, u) => s + (u.account_count || 0), 0);
+  const memberReads = memberUsers.reduce((s, u) => s + (u.total_reads || 0), 0);
+
+  return `
+    <!-- 平台总览：5 个统计卡 + 30天趋势 -->
+    <div class="card" style="margin-top:24px">
+      <div class="card-title">平台总览<span style="font-size:13px;color:var(--gray-500);font-weight:normal;margin-left:8px">近 ${ov.period_days || 30} 天</span></div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-label">成员账号数</div><div class="stat-value">${memberAccountCount}</div></div>
+        <div class="stat-card"><div class="stat-label">平台文章数</div><div class="stat-value">${fmt(t.articles)}</div></div>
+        <div class="stat-card"><div class="stat-label">总阅读量</div><div class="stat-value">${fmt(memberReads)}</div></div>
+        <div class="stat-card"><div class="stat-label">总点赞数</div><div class="stat-value">${fmt(t.total_likes)}</div></div>
+        <div class="stat-card"><div class="stat-label">总分享数</div><div class="stat-value">${fmt(t.total_shares)}</div></div>
+      </div>
+      <div style="margin-top:16px">
+        <div style="font-size:13px;color:var(--gray-500);margin-bottom:8px">每日阅读/点赞/分享趋势</div>
+        <div style="height:280px">
+          <canvas id="adminTrendChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- 成员账号总览 -->
+    <div class="card" style="margin-top:24px">
+      <div class="card-title">成员账号总览</div>
+      ${memberUsers.length === 0
+        ? `<p style="color:var(--gray-500);padding:16px 0">暂无成员账号</p>`
+        : `<table>
+            <thead>
+              <tr>
+                <th>成员</th>
+                <th>角色</th>
+                <th>账号数</th>
+                <th>发文数</th>
+                <th>总阅读</th>
+                <th>总点赞</th>
+                <th>总分享</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${memberUsers.map(u => `
+                <tr>
+                  <td><strong>${escapeHtml(u.display_name || u.username)}</strong><br><span style="font-size:12px;color:var(--gray-500)">@${escapeHtml(u.username)}</span></td>
+                  <td><span class="badge badge-gray">成员</span></td>
+                  <td>${u.account_count}</td>
+                  <td>${fmt(u.total_articles)}</td>
+                  <td>${fmt(u.total_reads)}</td>
+                  <td>${fmt(u.total_likes)}</td>
+                  <td>${fmt(u.total_shares)}</td>
+                  <td>
+                    <button class="btn btn-outline btn-sm" onclick="viewMemberAccounts(${u.id}, '${escapeHtml(u.display_name || u.username).replace(/'/g, "\\'")}')">查看账号</button>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+          ${memberUsers.some(u => u.accounts && u.accounts.length > 0) ? `
+            <div style="margin-top:16px">
+              <div style="font-size:13px;color:var(--gray-500);margin-bottom:8px">账号明细</div>
+              <table>
+                <thead><tr><th>账号</th><th>所属成员</th><th>赛道</th><th>文章数</th><th>总阅读</th><th>总点赞</th><th>操作</th></tr></thead>
+                <tbody>
+                  ${memberUsers.flatMap(u => (u.accounts || []).map(a => `
+                    <tr>
+                      <td>${escapeHtml(a.name)}</td>
+                      <td>${escapeHtml(u.display_name || u.username)}</td>
+                      <td>${escapeHtml(a.track || "-")}</td>
+                      <td>${a.article_count}</td>
+                      <td>${fmt(a.total_reads)}</td>
+                      <td>${fmt(a.total_likes)}</td>
+                      <td><button class="btn btn-outline btn-sm" onclick="navigate('account-analytics','?account_id=${a.id}')">分析</button></td>
+                    </tr>
+                  `)).join("")}
+                </tbody>
+              </table>
+            </div>
+          ` : ""}`}
+    </div>
+  `;
+}
+
+function viewMemberAccounts(userId, userName) {
+  toast(`查看 ${userName} 的账号：暂未实现自动跳转，请进入「账号管理」页面过滤`);
+  navigate("accounts");
+}
+
 async function renderAdmin() {
   if (currentUser.role !== "admin") {
     document.getElementById("pageContent").innerHTML = `<div class="card"><p>权限不足</p></div>`;
@@ -1376,8 +1467,11 @@ async function renderAdmin() {
   c.innerHTML = `<div class="page-header"><h2>管理面板</h2></div>
     <div id="adminBody"><div class="loading-spinner"><div class="spinner"></div></div></div>`;
   try {
-    const users = await api("/api/admin/users");
-    const knowledge = await api("/api/knowledge");
+    const [users, knowledge, overview] = await Promise.all([
+      api("/api/admin/users"),
+      api("/api/knowledge"),
+      api("/api/admin/overview?days=30")
+    ]);
     let html = `<div class="grid-2">
       <div class="card">
         <div class="card-title">用户管理</div>
@@ -1412,9 +1506,38 @@ async function renderAdmin() {
         ${knowledge.length > 0 ? `<div style="margin-top:16px"><table><thead><tr><th>标题</th><th>分类</th><th>类型</th></tr></thead>
           <tbody>${knowledge.map(k => `<tr><td>${escapeHtml(k.title)}</td><td>${escapeHtml(k.category||"-")}</td><td>${k.file_type||"-"}</td></tr>`).join("")}</tbody></table></div>` : ""}
       </div>
-    </div>`;
+    </div>
+
+    ${renderAdminOverviewPanel(overview)}`;
 
     document.getElementById("adminBody").innerHTML = html;
+
+    // 渲染趋势图
+    if (overview.trend_30d && overview.trend_30d.length > 0) {
+      const ctx = document.getElementById("adminTrendChart");
+      if (ctx) {
+        if (charts.adminTrend) charts.adminTrend.destroy();
+        charts.adminTrend = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: overview.trend_30d.map(t => t.date.slice(5)),
+            datasets: [
+              { label: "阅读", data: overview.trend_30d.map(t => t.reads),
+                borderColor: "rgba(79,70,229,1)", backgroundColor: "rgba(79,70,229,0.1)", tension: 0.3, yAxisID: "y" },
+              { label: "点赞", data: overview.trend_30d.map(t => t.likes),
+                borderColor: "rgba(16,185,129,1)", backgroundColor: "rgba(16,185,129,0.1)", tension: 0.3, yAxisID: "y" },
+              { label: "分享", data: overview.trend_30d.map(t => t.shares),
+                borderColor: "rgba(245,158,11,1)", backgroundColor: "rgba(245,158,11,0.1)", tension: 0.3, yAxisID: "y" }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            scales: { y: { beginAtZero: true } }
+          }
+        });
+      }
+    }
 
     // 知识库上传
     const kbFile = document.getElementById("kbFile");

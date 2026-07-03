@@ -260,7 +260,17 @@ def create_article(topic_id, title, created_by, content=None):
 
 def get_article_by_id(article_id):
     conn = get_db()
-    article = conn.execute("SELECT * FROM articles WHERE id = ?", (article_id,)).fetchone()
+    article = conn.execute("""
+        SELECT a.*,
+               u.display_name as creator_name,
+               t.title as topic_title,
+               acc.name as account_name
+        FROM articles a
+        LEFT JOIN users u ON a.created_by = u.id
+        LEFT JOIN hot_topics t ON a.topic_id = t.id
+        LEFT JOIN accounts acc ON a.account_id = acc.id
+        WHERE a.id = ?
+    """, (article_id,)).fetchone()
     conn.close()
     return article
 

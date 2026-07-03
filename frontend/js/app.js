@@ -712,12 +712,102 @@ function openEditor(id) {
 }
 
 async function deleteArticle(id) {
-  if (!confirm("确认删除？此操作不可恢复。")) return;
+  // 先拉文章详情（弹窗里要展示标题/创建人/字数/状态）
+  let article = null;
   try {
-    await api(`/api/articles/${id}`, { method: "DELETE" });
-    toast("已删除");
-    loadArticles("");
-  } catch (e) { toast("删除失败: " + e.message); }
+    article = await api(`/api/articles/${id}`);
+  } catch (e) {
+    toast("加载文章失败: " + e.message);
+    return;
+  }
+  showConfirmDeleteArticleModal(article);
+}
+
+function showConfirmDeleteArticleModal(article) {
+  // 关闭已存在的弹窗
+  document.querySelectorAll(".modal-overlay").forEach(el => el.remove());
+
+  const overlay = document.createElement("div");
+  overlay.className = "modal-overlay active";
+  // 转义防 XSS
+  const title = escapeHtml(article.title || "（无标题）");
+  const creator = escapeHtml(article.creator_name || "—");
+  const words = article.word_count || 0;
+  const statusLabel = (() => {
+    const m = {
+      topic_selected: ["已选题","badge-gray"], writing: ["AI写作中","badge-info"],
+      written: ["已生成初稿","badge-info"], editing: ["编辑中","badge-info"],
+      formatting: ["排版中","badge-info"], formatted: ["排版完成","badge-success"],
+      reviewing: ["排版审核","badge-warning"], completed: ["已完成","badge-success"],
+      published: ["已发布","badge-success"]
+    };
+    const [label] = m[article.status] || [article.status||"—","badge-gray"];
+    return label;
+  })();
+  const createdAt = fmtTime(article.created_at);
+  const accountName = escapeHtml(article.account_name || "未绑定");
+
+  overlay.innerHTML = `
+    <div class="modal">
+      <h3 style="color:var(--danger)">⚠ 确认删除文章</h3>
+      <div class="card" style="background:var(--gray-50);padding:12px;margin-bottom:16px">
+        <div style="font-weight:600;margin-bottom:8px">${title}</div>
+        <div style="font-size:13px;color:var(--gray-500);line-height:1.8">
+          创建人：${creator}　|　字数：${words}<br>
+          状态：${statusLabel}　|　创建时间：${createdAt}<br>
+          发布账号：${accountName}
+        </div>
+      </div>
+      <div class="alert-danger" style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:10px;font-size:13px;color:#991b1b;margin-bottom:16px">
+        此操作将<strong>永久删除</strong>文章及其所有关联数据（编辑历史、AI 任务、数据指标），<strong>不可恢复</strong>。
+      </div>
+      <div class="form-group">
+        <label>请输入文章标题 <code>${title}</code> 以确认删除：</label>
+        <input type="text" id="delArticleConfirm" placeholder="完整输入上方标题" autocomplete="off">
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="this.closest('.modal-overlay').remove()">取消</button>
+        <button class="btn btn-danger" id="delArticleBtn" disabled>确认删除</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  const input = document.getElementById("delArticleConfirm");
+  const btn = document.getElementById("delArticleBtn");
+  input.focus();
+
+  // 输入匹配才解锁
+  input.addEventListener("input", () => {
+    btn.disabled = input.value.trim() !== (article.title || "").trim();
+  });
+
+  // 回车确认
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !btn.disabled) {
+      btn.click();
+    }
+  });
+
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    btn.textContent = "删除中...";
+    try {
+      await api(`/api/articles/${article.id}`, { method: "DELETE" });
+      toast("已删除");
+      overlay.remove();
+      loadArticles("");
+    } catch (e) {
+      toast("删除失败: " + e.message);
+      btn.disabled = false;
+      btn.textContent = "确认删除";
+    }
+  });
+
+  // 点遮罩关闭
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) overlay.remove();
+  });
 }
 
 // ============================================================

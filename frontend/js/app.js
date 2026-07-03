@@ -34,12 +34,15 @@ async function apiUpload(path, formData) {
   return data;
 }
 
-function toast(msg) {
+function toast(msg, duration = 3000) {
   const el = document.createElement("div");
   el.className = "toast";
   el.textContent = msg;
+  el.style.whiteSpace = "pre-line";
+  el.style.maxWidth = "480px";
+  el.style.lineHeight = "1.5";
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 3000);
+  setTimeout(() => el.remove(), duration);
 }
 
 function fmtTime(ts) {
@@ -915,15 +918,40 @@ async function renderAnalytics() {
     // 数据导入
     html += `<div class="card">
       <div class="card-title">导入文章数据</div>
-      <p style="font-size:13px;color:var(--gray-500);margin-bottom:12px">从公众号后台导出CSV文件后上传。CSV格式：metric_date,reads,likes,shares,comments,favorites,follow_subs</p>
-      <div class="form-group">
-        <label>选择文章</label>
-        <select id="metricArticleSelect" style="max-width:300px"></select>
+      <p style="font-size:13px;color:var(--gray-500);margin-bottom:12px">从公众号后台导出CSV文件后上传。可选择单篇文章导入，或选择账号后按标题自动匹配批量导入。</p>
+
+      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
+        <div class="form-group" style="margin-bottom:0">
+          <label>导入模式</label>
+          <select id="importMode" style="max-width:220px">
+            <option value="single">单篇文章导入</option>
+            <option value="account">按账号批量导入（按标题匹配）</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="singleArticleGroup" style="margin-bottom:0">
+          <label>选择文章</label>
+          <select id="metricArticleSelect" style="max-width:300px"></select>
+        </div>
+
+        <div class="form-group" id="accountGroup" style="margin-bottom:0;display:none">
+          <label>选择账号</label>
+          <select id="metricAccountSelect" style="max-width:300px"></select>
+        </div>
+
+        <div class="form-group" id="csvPreviewGroup" style="margin-bottom:0;display:none">
+          <label>&nbsp;</label>
+          <button class="btn-secondary" id="previewCsvBtn">预览CSV</button>
+        </div>
       </div>
+
+      <div id="csvPreviewBox" style="display:none;margin-bottom:12px"></div>
+
       <div class="upload-area" id="uploadArea" onclick="document.getElementById('metricFile').click()">
         <p style="color:var(--gray-400)">点击或拖拽CSV文件到此处上传</p>
         <input type="file" id="metricFile" accept=".csv" style="display:none">
       </div>
+      <p id="uploadHint" style="font-size:12px;color:var(--gray-400);margin-top:8px"></p>
     </div>`;
 
     // AI优化建议
@@ -946,12 +974,74 @@ async function renderAnalytics() {
 
     document.getElementById("analyticsBody").innerHTML = html;
 
-    // 填充文章选择器
+    // 填充文章选择器 + 账号选择器
     const articles = await api("/api/articles");
-    const select = document.getElementById("metricArticleSelect");
-    if (select) {
-      select.innerHTML = articles.map(a => `<option value="${a.id}">${escapeHtml(a.title)}</option>`).join("");
+    const articleSelect = document.getElementById("metricArticleSelect");
+    if (articleSelect) {
+      articleSelect.innerHTML = articles.map(a => `<option value="${a.id}">${escapeHtml(a.title)}</option>`).join("");
     }
+
+    let accounts = [];
+    try { accounts = await api("/api/accounts") || []; } catch {}
+    const accountSelect = document.getElementById("metricAccountSelect");
+    if (accountSelect) {
+      if (accounts.length === 0) {
+        accountSelect.innerHTML = `<option value="">（暂无可用账号，请先到「账号管理」创建）</option>`;
+      } else {
+        accountSelect.innerHTML = accounts.map(a =>
+          `<option value="${a.id}">${escapeHtml(a.name)}${a.track ? " · " + escapeHtml(a.track) : ""}</option>`
+        ).join("");
+      }
+    }
+
+    // 模式切换
+    const modeSel = document.getElementById("importMode");
+    const singleGroup = document.getElementById("singleArticleGroup");
+    const accountGroup = document.getElementById("accountGroup");
+    const previewGroup = document.getElementById("csvPreviewGroup");
+    const previewBox = document.getElementById("csvPreviewBox");
+    const uploadHint = document.getElementById("uploadHint");
+    function applyMode() {
+      const mode = modeSel.value;
+      singleGroup.style.display = mode === "single" ? "" : "none";
+      accountGroup.style.display = mode === "account" ? "" : "none";
+      previewGroup.style.display = mode === "account" ? "" : "none";
+      if (mode === "account") {
+        uploadHint.textContent = "批量导入：CSV需包含「文章标题」列。系统会在所选账号下按标题匹配，未命中的行会被跳过并汇总提示。";
+      } else {
+        uploadHint.textContent = "单篇导入：所有数据行将写入当前选中的文章。";
+        previewBox.style.display = "none";
+        previewBox.innerHTML = "";
+      }
+    }
+    modeSel.addEventListener("change", applyMode);
+    applyMode();
+
+    // CSV 预览
+    const previewBtn = document.getElementById("previewCsvBtn");
+    const fileInputForPreview = document.getElementById("metricFile");
+    previewBtn.addEventListener("click", async () => {
+      const file = fileInputForPreview.files[0];
+      if (!file) { toast("请先选择CSV文件"); return; }
+      const text = await file.text();
+      const lines = text.split(/\r?\n/).filter(l => l.length > 0);
+      const head = lines[0] || "";
+      const cols = head.split(",");
+      const headRow = cols.map(c => `<th>${escapeHtml(c.trim())}</th>`).join("");
+      const dataRows = lines.slice(1, 6).map(l => {
+        const cells = l.split(",");
+        return "<tr>" + cells.map(c => `<td>${escapeHtml(c.trim())}</td>`).join("") + "</tr>";
+      }).join("");
+      previewBox.innerHTML = `
+        <div style="border:1px solid var(--gray-200);border-radius:6px;padding:12px;background:var(--gray-50)">
+          <div style="font-size:12px;color:var(--gray-500);margin-bottom:6px">CSV 前 5 行预览（共 ${lines.length - 1} 条数据）</div>
+          <div style="overflow-x:auto"><table style="width:100%;font-size:12px;border-collapse:collapse">
+            <thead><tr>${headRow}</tr></thead>
+            <tbody>${dataRows}</tbody>
+          </table></div>
+        </div>`;
+      previewBox.style.display = "";
+    });
 
     // 渲染图表
     if (metrics.length > 0) {
@@ -977,14 +1067,36 @@ async function renderAnalytics() {
       fileInput.addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        const articleId = document.getElementById("metricArticleSelect").value;
-        if (!articleId) { toast("请先选择文章"); return; }
+
+        const mode = document.getElementById("importMode").value;
         const formData = new FormData();
         formData.append("file", file);
-        formData.append("article_id", articleId);
+
+        if (mode === "single") {
+          const articleId = document.getElementById("metricArticleSelect").value;
+          if (!articleId) { toast("请先选择文章"); return; }
+          formData.append("article_id", articleId);
+        } else {
+          const accountId = document.getElementById("metricAccountSelect").value;
+          if (!accountId) { toast("请先选择账号"); return; }
+          formData.append("account_id", accountId);
+          formData.append("match_by_title", "true");
+        }
+
         try {
           const result = await apiUpload("/api/metrics/import", formData);
-          toast(result.message);
+          // 展示更详细的反馈
+          if (result.mode === "title_match") {
+            const skipCount = (result.skipped || []).length;
+            const skipLines = (result.skipped || []).slice(0, 5)
+              .map(s => `· 「${s.title || "(空)"}」— ${s.reason}`).join("\n");
+            const more = skipCount > 5 ? `\n…还有 ${skipCount - 5} 条` : "";
+            toast(`成功 ${result.imported} 篇，跳过 ${skipCount} 篇${skipCount > 0 ? "\n" + skipLines + more : ""}`, 5000);
+          } else {
+            toast(result.message);
+          }
+          // 清空文件选择
+          fileInput.value = "";
           renderAnalytics();
         } catch (err) { toast("导入失败: " + err.message); }
       });

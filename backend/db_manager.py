@@ -361,6 +361,70 @@ def import_metrics(article_id, metrics_data, imported_by):
     conn.close()
 
 
+def _normalize_title(title):
+    """统一标题用于模糊匹配：去首尾空白 + 折叠中间连续空白"""
+    if not title:
+        return ""
+    return " ".join(str(title).split())
+
+
+def get_article_by_title_in_account(account_id, title):
+    """在指定账号下按（规范化后的）标题精确匹配文章。返回单条记录或 None。
+
+    匹配规则：去掉首尾空白、连续空白折叠为单空格后做精确比对。
+    若同账号下出现多篇同名文章，返回最早创建的一篇并在调用方日志中提示。
+    """
+    conn = get_db()
+    candidates = conn.execute(
+        """SELECT id, title, created_at FROM articles
+           WHERE account_id = ? AND title IS NOT NULL
+           ORDER BY created_at ASC""",
+        (account_id,)
+    ).fetchall()
+    conn.close()
+    norm_target = _normalize_title(title)
+    if not norm_target:
+        return None
+    matches = [c for c in candidates if _normalize_title(c["title"]) == norm_target]
+    if not matches:
+        return None
+    return matches[0]  # 最早创建的那一篇
+
+
+def get_articles_by_titles_in_account(account_id, titles):
+    """批量按标题匹配，返回 {normalized_title: article_row} 字典，跳过未命中的。"""
+    conn = get_db()
+    candidates = conn.execute(
+        """SELECT id, title, created_at FROM articles
+           WHERE account_id = ? AND title IS NOT NULL""",
+        (account_id,)
+    ).fetchall()
+    conn.close()
+    norm_to_first = {}
+    for c in candidates:
+        key = _normalize_title(c["title"])
+        # 同标题冲突时，保留最早创建的
+        if key not in norm_to_first or c["created_at"] < norm_to_first[key]["created_at"]:
+            norm_to_first[key] = c
+    result = {}
+    for t in titles:
+        key = _normalize_title(t)
+        if key in norm_to_first:
+            result[key] = norm_to_first[key]
+    return result
+
+
+def set_article_account(article_id, account_id):
+    """将文章绑定到指定账号（写入 articles.account_id）。"""
+    conn = get_db()
+    conn.execute(
+        """UPDATE articles SET account_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?""",
+        (account_id, article_id)
+    )
+    conn.commit()
+    conn.close()
+
+
 def get_metrics(article_id):
     conn = get_db()
     metrics = conn.execute(

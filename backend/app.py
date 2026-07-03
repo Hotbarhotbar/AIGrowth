@@ -412,27 +412,111 @@ def api_import_metrics():
 
     file = request.files["file"]
     article_id = request.form.get("article_id", type=int)
-    if not article_id:
-        return jsonify({"error": "缺少文章ID"}), 400
+    account_id = request.form.get("account_id", type=int)
+    match_by_title = request.form.get("match_by_title", "").lower() in ("1", "true", "yes")
+
+    user = auth.get_current_user()
+    user_id = request.user_id
+
+    # === 三种合法模式：article_id 单独；account_id + match_by_title；account_id 单独（兜底）===
+    if not article_id and not account_id:
+        return jsonify({"error": "请提供 article_id 或 account_id"}), 400
+
+    if account_id:
+        acc = db_manager.get_account_by_id(account_id)
+        if not acc:
+            return jsonify({"error": "账号不存在"}), 404
+        if user["role"] != "admin" and acc["user_id"] != user_id:
+            return jsonify({"error": "无权操作此账号"}), 403
 
     content = file.read().decode("utf-8-sig")
     reader = csv.DictReader(io.StringIO(content))
+    rows = [dict(r) for r in reader]
 
-    metrics_data = []
-    for row in reader:
-        metrics_data.append({
-            "metric_date": row.get("metric_date") or row.get("日期"),
-            "reads": int(row.get("reads", row.get("阅读量", 0))),
-            "likes": int(row.get("likes", row.get("点赞", 0))),
-            "shares": int(row.get("shares", row.get("分享", 0))),
-            "comments": int(row.get("comments", row.get("评论", 0))),
-            "favorites": int(row.get("favorites", row.get("收藏", 0))),
-            "follow_subs": int(row.get("follow_subs", row.get("关注", 0))),
+    # === 模式 A：按账号 + 标题自动匹配 ===
+    if account_id and match_by_title:
+        title_col = None
+        for candidate in ("article_title", "title", "文章标题", "标题"):
+            if candidate in reader.fieldnames:
+                title_col = candidate
+                break
+        if not title_col:
+            return jsonify({
+                "error": "CSV 中找不到「文章标题」列。请包含「文章标题」字段或改用文章ID直接导入。",
+                "fieldnames": list(reader.fieldnames or []),
+            }), 400
+
+        # 解析每行的指标
+        parsed_rows = []
+        titles = []
+        for row in rows:
+            m = {
+                "metric_date": row.get("metric_date") or row.get("日期"),
+                "reads": int(float(row.get("reads", row.get("阅读量", 0)) or 0)),
+                "likes": int(float(row.get("likes", row.get("点赞", 0)) or 0)),
+                "shares": int(float(row.get("shares", row.get("分享", 0)) or 0)),
+                "comments": int(float(row.get("comments", row.get("评论", 0)) or 0)),
+                "favorites": int(float(row.get("favorites", row.get("收藏", 0)) or 0)),
+                "follow_subs": int(float(row.get("follow_subs", row.get("关注", 0)) or 0)),
+            }
+            t = (row.get(title_col) or "").strip()
+            m["_title"] = t
+            parsed_rows.append(m)
+            titles.append(t)
+
+        title_map = db_manager.get_articles_by_titles_in_account(account_id, titles)
+
+        imported = 0
+        skipped = []
+        for m in parsed_rows:
+            t = m.pop("_title", "")
+            if not t:
+                skipped.append({"title": "", "reason": "标题为空"})
+                continue
+            key = db_manager._normalize_title(t)
+            art = title_map.get(key)
+            if not art:
+                skipped.append({"title": t, "reason": "在账号下未找到匹配文章"})
+                continue
+            # 自动绑定账号（保险：若文章尚未绑定该账号则补上）
+            db_manager.import_metrics(art["id"], [m], user_id)
+            imported += 1
+
+        return jsonify({
+            "message": f"成功导入 {imported} 篇，跳过 {len(skipped)} 篇",
+            "imported": imported,
+            "skipped": skipped,
+            "account_id": account_id,
+            "mode": "title_match",
         })
 
-    user_id = request.user_id
+    # === 模式 B：直接 article_id（保持原行为） ===
+    if not article_id:
+        return jsonify({"error": "缺少文章ID"}), 400
+
+    article = db_manager.get_article_by_id(article_id)
+    if not article:
+        return jsonify({"error": "文章不存在"}), 404
+
+    metrics_data = []
+    for row in rows:
+        metrics_data.append({
+            "metric_date": row.get("metric_date") or row.get("日期"),
+            "reads": int(float(row.get("reads", row.get("阅读量", 0)) or 0)),
+            "likes": int(float(row.get("likes", row.get("点赞", 0)) or 0)),
+            "shares": int(float(row.get("shares", row.get("分享", 0)) or 0)),
+            "comments": int(float(row.get("comments", row.get("评论", 0)) or 0)),
+            "favorites": int(float(row.get("favorites", row.get("收藏", 0)) or 0)),
+            "follow_subs": int(float(row.get("follow_subs", row.get("关注", 0)) or 0)),
+        })
+
     db_manager.import_metrics(article_id, metrics_data, user_id)
-    return jsonify({"message": f"已导入 {len(metrics_data)} 条数据"})
+    return jsonify({
+        "message": f"已导入 {len(metrics_data)} 条数据",
+        "imported": len(metrics_data),
+        "article_id": article_id,
+        "mode": "single_article",
+    })
 
 
 # ============================================================

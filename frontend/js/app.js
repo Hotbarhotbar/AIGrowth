@@ -430,6 +430,10 @@ async function renderEditor() {
   try {
     const article = await api(`/api/articles/${currentArticleId}`);
     const topic = article.topic_id ? await api(`/api/topics/${article.topic_id}`) : null;
+    // Phase 9：查关联账号
+    const boundAccount = article.account_id
+      ? await api(`/api/accounts/${article.account_id}`).catch(() => null)
+      : null;
     const statuses = ["topic_selected","writing","written","editing","formatting","formatted","reviewing","completed","published"];
     const statusLabels = ["选题确认","AI创作中","初稿完成","审核修改中","AI排版中","排版完成","排版审核","已完成","已发布"];
     const currentIdx = statuses.indexOf(article.status);
@@ -470,6 +474,14 @@ async function renderEditor() {
               ${topic.selections.map(s => `<div class="badge badge-warning" style="margin-bottom:4px">${escapeHtml(s.display_name)} &middot; ${fmtTime(s.selected_at)}</div>`).join("<br>")}
               </div>` : ""}
           ` : "<p style='color:var(--gray-400);font-size:13px'>无选题关联</p>"}
+          ${boundAccount ? `
+            <div style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--gray-200)">
+              <div style="font-size:12px;color:var(--gray-500);margin-bottom:6px">发布账号</div>
+              <div class="badge badge-info" style="display:inline-block;margin-bottom:4px">${escapeHtml(boundAccount.name)}</div>
+              ${boundAccount.positioning ? `<div style="font-size:12px;color:var(--gray-600)">${escapeHtml(boundAccount.positioning)}</div>` : ""}
+              ${boundAccount.audience ? `<div style="font-size:12px;color:var(--gray-500);margin-top:4px">受众：${escapeHtml(boundAccount.audience)}</div>` : ""}
+            </div>
+          ` : ""}
         </div>
         <div class="editor-main">
           <div class="form-group">
@@ -574,7 +586,54 @@ async function completeArticle() {
 
 async function markPublished() {
   try {
-    await api(`/api/articles/${currentArticleId}/publish`, { method: "POST" });
+    // Phase 9：发布时弹出账号选择器，让 AI 写作时能注入账号画像
+    const article = await api(`/api/articles/${currentArticleId}`);
+    const accounts = await api("/api/accounts");
+
+    // 只有一个账号时直接发布
+    if (accounts.length === 1) {
+      await api(`/api/articles/${currentArticleId}/publish`, {
+        method: "POST",
+        body: JSON.stringify({ account_id: accounts[0].id }),
+      });
+      toast("已标记为已发布 · 绑定账号：" + accounts[0].name);
+      renderEditor();
+      return;
+    }
+
+    // 0 个账号或多个账号：弹窗选择
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay active";
+    const currentAcct = article.account_id || "";
+    const options = accounts.length === 0
+      ? '<option value="">（暂无账号，请先在「账号管理」中添加）</option>'
+      : accounts.map(a => `<option value="${a.id}" ${a.id == currentAcct ? "selected" : ""}>${escapeHtml(a.name)}${a.track ? " · " + escapeHtml(a.track) : ""}</option>`).join("");
+    overlay.innerHTML = `
+      <div class="modal">
+        <h3>标记已发布</h3>
+        <p style="font-size:13px;color:var(--gray-600);margin-bottom:12px">选择要发布的公众号账号（用于后续 AI 写作注入画像）</p>
+        <div class="form-group">
+          <label>绑定账号</label>
+          <select id="publishAccountId" style="width:100%;padding:8px;border:1px solid var(--gray-300);border-radius:6px">${options}</select>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" onclick="this.closest('.modal-overlay').remove()">取消</button>
+          <button class="btn btn-primary" onclick="confirmPublish()" ${accounts.length === 0 ? "disabled" : ""}>确认发布</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+  } catch (e) { toast("请求失败: " + e.message); }
+}
+
+async function confirmPublish() {
+  const sel = document.getElementById("publishAccountId");
+  if (!sel || !sel.value) { toast("请选择账号"); return; }
+  try {
+    await api(`/api/articles/${currentArticleId}/publish`, {
+      method: "POST",
+      body: JSON.stringify({ account_id: parseInt(sel.value) }),
+    });
+    document.querySelector(".modal-overlay.active")?.remove();
     toast("已标记为已发布");
     renderEditor();
   } catch (e) { toast("请求失败: " + e.message); }

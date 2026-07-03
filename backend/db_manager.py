@@ -621,6 +621,27 @@ def create_account(user_id, name, wechat_id=None, positioning=None, track=None,
     return aid
 
 
+def get_account_for_article(article_id):
+    """
+    根据 article_id 反查它绑定的账号画像。
+    返回 dict（含 name/positioning/track/audience/style/notes），
+    无关联账号或账号被删时返回 None。
+    用于 AI 写作时注入账号上下文（Phase 9）。
+    """
+    conn = get_db()
+    row = conn.execute(
+        """
+        SELECT a.id, a.name, a.positioning, a.track, a.audience, a.style, a.notes
+        FROM accounts a
+        JOIN articles art ON art.account_id = a.id
+        WHERE art.id = ?
+        """,
+        (article_id,),
+    ).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
 def get_account_by_id(account_id):
     conn = get_db()
     account = conn.execute("SELECT * FROM accounts WHERE id = ?", (account_id,)).fetchone()

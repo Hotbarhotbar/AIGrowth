@@ -169,9 +169,18 @@ def api_create_article():
         title=data["title"],
         created_by=user_id
     )
+    # Phase 9：创建文章时可选绑定账号，使 AI 写作能注入账号画像
+    account_id = data.get("account_id")
+    if account_id is not None:
+        account = db_manager.get_account_by_id(account_id)
+        if not account:
+            return jsonify({"error": "账号不存在"}), 404
+        if account["user_id"] != user_id and request.user_role != "admin":
+            return jsonify({"error": "无权操作该账号"}), 403
+        db_manager.set_article_account(article_id, account_id)
     # 自动选择选题
     db_manager.select_topic(data["topic_id"], user_id)
-    return jsonify({"id": article_id, "message": "文章已创建"}), 201
+    return jsonify({"id": article_id, "message": "文章已创建", "account_id": account_id}), 201
 
 
 @app.put("/api/articles/<int:article_id>")
@@ -225,9 +234,21 @@ def api_publish_article(article_id):
         return jsonify({"error": "文章不存在"}), 404
 
     user_id = request.user_id
+    # Phase 9：可选 account_id，发布时把文章绑定到指定公众号账号
+    data = request.get_json(silent=True) or {}
+    account_id = data.get("account_id")
+    if account_id is not None:
+        account = db_manager.get_account_by_id(account_id)
+        if not account:
+            return jsonify({"error": "账号不存在"}), 404
+        # 权限校验：member 只能绑定到自己的账号；admin 可以绑定到任意账号
+        if account["user_id"] != user_id and request.user_role != "admin":
+            return jsonify({"error": "无权操作该账号"}), 403
+        db_manager.set_article_account(article_id, account_id)
+
     db_manager.update_article(article_id, user_id, status="published",
                               published_at=datetime.now().isoformat())
-    return jsonify({"message": "已标记为已发布"})
+    return jsonify({"message": "已标记为已发布", "account_id": account_id})
 
 
 @app.delete("/api/articles/<int:article_id>")
@@ -288,6 +309,9 @@ def _execute_ai_writing(article_id, task_id, user_id, custom_prompt=""):
                 summary = topic["summary"] if topic["summary"] else (topic["topic_reason"] if topic["topic_reason"] else "暂无")
                 topic_info = f"\n\n## 选题背景\n来源：{source}\n摘要：{summary}\n"
 
+        # Phase 9：注入关联账号画像（定位/受众/风格），让 AI 写作贴合公众号调性
+        topic_info += _build_account_writing_context(article_id)
+
         # 加载知识库内容
         kb_context = _load_knowledge_context()
 
@@ -319,6 +343,39 @@ def _execute_ai_writing(article_id, task_id, user_id, custom_prompt=""):
             db_manager.update_task_status(task_id, "failed", error_message=str(e))
         except:
             pass
+
+
+def _build_account_writing_context(article_id):
+    """
+    Phase 9：根据 article_id 查关联账号，生成「账号定位要求」注入片段。
+    无关联账号或画像为空时返回空串，避免污染 prompt。
+    """
+    account = db_manager.get_account_for_article(article_id)
+    if not account:
+        return ""
+    # 至少要有一个非空画像字段，否则不注入
+    fields = ["name", "positioning", "track", "audience", "style", "notes"]
+    has_content = any((account.get(f) or "").strip() for f in fields)
+    if not has_content:
+        return ""
+
+    lines = ["", "## 账号定位要求（必须严格遵守）", ""]
+    label_map = {
+        "name": "目标公众号",
+        "positioning": "账号定位/人设",
+        "track": "所在赛道",
+        "audience": "目标读者",
+        "style": "内容风格",
+        "notes": "其他要求",
+    }
+    for f in fields:
+        v = (account.get(f) or "").strip()
+        if v:
+            lines.append(f"- {label_map[f]}：{v}")
+    lines.append("")
+    lines.append("文章的语气、案例选择、术语深度、CTA 都要与上述账号画像一致，"
+                 "不要写成与目标账号调性不符的通用内容。")
+    return "\n".join(lines)
 
 
 def _load_knowledge_context():

@@ -1,0 +1,18 @@
+{
+  "batch_idx": 3,
+  "candidate_count": 2,
+  "request_time": "2026-07-12T15:35:30",
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 6450,
+    "completion_tokens": 893,
+    "total_tokens": 7343,
+    "prompt_tokens_details": {
+      "cached_tokens": 5760
+    },
+    "prompt_cache_hit_tokens": 5760,
+    "prompt_cache_miss_tokens": 690
+  },
+  "error": null,
+  "content": "```json\n{\n  \"topics\": [\n    {\n      \"candidate_id\": \"#1\",\n      \"title\": \"科大讯飞WAIC 2026展示AI生产力：大模型落地加速，GEO监测范围再扩大\",\n      \"category\": \"行业选题\",\n      \"track\": \"track1\",\n      \"heat_score\": 72,\n      \"level\": \"A\",\n      \"source\": \"新浪财经\",\n      \"source_url\": \"https://news.google.com/rss/articles/CBMifEFVX3lxTE10RlQtMEJXQmszVjZsVDY4UVhtYkpzOTg4TGtsUnZVZ1RhRnFxcWVYV204T1BOUkVqc1cwejZ4SXRHQ3FpeV9VTTBDbDlvZXVYM01jd05HQlNtX0x6TzVMNHFhd0NFV28yam9CU2sxaEFFRWtjRmNFT09GUlE?oc=5\",\n      \"event_date\": \"2026-07-09\",\n      \"pain_point\": \"效果归因黑洞-零点击超80%\",\n      \"summary\": \"科大讯飞在WAIC 2026展示AI生产力系统，强调大模型在真实场景的落地。这意味着更多品牌将AI能力融入产品，AI搜索和推荐的结果源将更复杂，GEO监测需要覆盖更多AI驱动的信息入口。\",\n      \"keywords\": [\"科大讯飞\",\"WAIC 2026\",\"AI生产力\",\"大模型落地\",\"GEO监测\"],\n      \"topic_reason\": \"【事实】7月9日，科大讯飞在WAIC 2026上展示其AI生产力系统，强调从技术到真实场景的落地，覆盖教育、医疗、办公等多个领域。【定性】这是国产大模型从'技术秀'转向'生产力工具'的标志性事件，意味着AI搜索和推荐的结果源将更加多元化和场景化。【影响】对GEO行业有2重影响：1）品牌在AI搜索（如讯飞星火）中的可见度将成为新的监测维度，GEO服务商需要将讯飞星火纳入监测范围；2）AI生产力系统意味着更多品牌将AI能力植入产品，GEO的'内容源'从传统网页扩展到AI原生应用，监测颗粒度需从'关键词排名'升级到'AI推荐逻辑'。【时效】事件7/9发布+7/10-7/12行业持续报道，时效性中等。\",\n      \"angles\": [\n        \"角度1：WAIC 2026启示录：GEO监测的'新大陆'——讯飞星火等国产大模型搜索\",\n        \"角度2：AI生产力系统落地，GEO服务商的'内容源'从网页扩展到AI原生应用\"\n      ],\n      \"score_detail\": {\n        \"virality\": 18,\n        \"timeliness\": 12,\n        \"topic_heat\": 12,\n        \"industry_impact\": 12,\n        \"commercial_value\": 8,\n        \"big_tech_relevance\": 5,\n        \"actionability\": 3,\n        \"exclusivity\": 2\n      },\n      \"event_structure\": {\n        \"event_subject\": \"科大讯飞\",\n        \"event_object\": \"AI生产力系统\",\n        \"event_action\": \"展示\",\n        \"event_delta\": \"在WAIC 2026上展示AI在真实场景的落地应用\",\n        \"event_stage\": \"feature_update\",\n        \"canonical_title\": \"科大讯飞在WAIC 2026展示AI生产力系统落地\"\n      }\n    }\n  ],\n  \"rejects\": [\n    {\n      \"candidate_id\": \"#2\",\n      \"reason\": \"标题为聚合页（36氪热点导览），包含多条无关新闻（SK海力士上市、百亿私募、三星、大众裁员、长鑫科技IPO等），与GEO/AI搜索/数字营销无直接关联。仅OpenAI推出ChatGPT智能体一条相关，但标题未提供该新闻的独立来源和详细信息，无法作为可靠选题。按规则排除聚合页和无关社会新闻。\"\n    }\n  ]\n}\n```"
+}

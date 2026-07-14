@@ -1,0 +1,368 @@
+#!/usr/bin/env python3
+"""Generate System B source-quality review HTML from search_raw JSON.
+"""
+import json, sys
+from pathlib import Path
+from collections import defaultdict, Counter
+from urllib.parse import urlparse
+from datetime import datetime
+
+SOURCE_LABELS = {
+    "ddgs":          ("DDGS 搜索",       "#667eea", "DuckDuckGo 通用搜索"),
+    "sogou_wechat":  ("搜狗微信",        "#52c41a", "搜狗微信公众号搜索"),
+    "36kr_rss":      ("36氪 RSS",        "#1890ff", "36kr 科技媒体 RSS"),
+    "ithome_rss":    ("IT之家 RSS",      "#ff6600", "IT之家 科技资讯 RSS"),
+    "huxiu_rss":     ("虎嗅 RSS",        "#f53f3f", "虎嗅商业媒体 RSS"),
+    "brave":         ("Brave Search",    "#fa8c16", "Brave 国际搜索"),
+    "tavily":        ("Tavily Search",   "#722ed1", "Tavily AI 搜索"),
+}
+
+def main(json_path: str):
+    data = json.loads(Path(json_path).read_text(encoding="utf-8"))
+    results = data["raw_results"]
+    rounds_summary = data.get("rounds_summary", [])
+    search_date = data.get("search_date", "unknown")
+    total_raw = data.get("total_raw_results", len(results))
+    total_deduped = data.get("total_deduped", len(results))
+
+    # ── Group by source_type ──
+    by_source = defaultdict(list)
+    for r in results:
+        by_source[r["_source_type"]].append(r)
+
+    # ── Domain analysis per source ──
+    by_source_domains = {}
+    for st, items in by_source.items():
+        domains = Counter()
+        for r in items:
+            try:
+                d = urlparse(r["url"]).netloc or "(空域名)"
+                domains[d] += 1
+            except:
+                domains["(解析失败)"] += 1
+        by_source_domains[st] = domains
+
+    # ── Date coverage per source ──
+    date_coverage = {}
+    for st, items in by_source.items():
+        with_date = [r for r in items if r.get("pub_time")]
+        date_coverage[st] = (len(with_date), len(items))
+
+    # ── HTML ──
+    html = f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System B 信源质量审查 · {search_date}</title>
+<style>
+*{{margin:0;padding:0;box-sizing:border-box}}
+body{{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f6f8;color:#1f2329;font-size:14px}}
+header{{background:#fff;border-bottom:1px solid #e5e6eb;padding:18px 24px;position:sticky;top:0;z-index:10}}
+h1{{margin:0 0 4px;font-size:18px}}
+.sub{{color:#86909c;font-size:12px}}
+.stats{{display:flex;gap:14px;margin-top:10px;flex-wrap:wrap}}
+.stat{{background:#f2f3f5;border-radius:8px;padding:6px 12px;font-size:13px}}
+.stat b{{color:#165dff;font-size:16px}}
+.stat .bad{{color:#f53f3f;font-weight:600}}
+
+/* Source section */
+.source-section{{margin:20px 24px;max-width:1200px}}
+.source-header{{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding-bottom:8px;border-bottom:2px solid #e5e6eb}}
+.source-dot{{width:12px;height:12px;border-radius:50%;flex-shrink:0}}
+.source-name{{font-size:16px;font-weight:600}}
+.source-count{{font-size:13px;color:#86909c}}
+
+/* Result card */
+.card{{background:#fff;border:1px solid #e5e6eb;border-radius:8px;padding:12px 16px;margin-bottom:8px;transition:box-shadow .15s}}
+.card:hover{{box-shadow:0 2px 8px rgba(0,0,0,.1)}}
+.card .idx{{font-size:11px;color:#c9cdd4;margin-bottom:2px}}
+.card h3{{font-size:14px;line-height:1.45;margin-bottom:4px}}
+.card h3 a{{color:#1f2329;text-decoration:none}}
+.card h3 a:hover{{color:#165dff;text-decoration:underline}}
+.card .snip{{font-size:12px;color:#4e5969;line-height:1.55;margin-bottom:6px}}
+.card .meta{{font-size:11px;color:#86909c;display:flex;gap:14px;flex-wrap:wrap;align-items:center}}
+.card .meta .domain{{color:#165dff;font-weight:500}}
+.card .topic-tag{{background:#f2f3f5;padding:1px 7px;border-radius:8px;font-size:10px}}
+
+/* Garbage indicators */
+.garbage-indicators{{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}}
+.gi{{font-size:10px;padding:1px 6px;border-radius:8px}}
+.gi.repost{{background:#fff3e8;color:#d25f00}}
+.gi.nodate{{background:#fff1f0;color:#f53f3f}}
+.gi.susdate{{background:#fff1f0;color:#f53f3f}}
+.gi.tier0{{background:#ffd6e7;color:#c41d7f}}
+.gi.seo-spam{{background:#fff7e6;color:#d48806}}
+
+/* Nav */
+nav{{display:flex;gap:6px;padding:12px 24px;background:#fff;border-bottom:1px solid #e5e6eb;overflow-x:auto;position:sticky;top:96px;z-index:9;flex-wrap:wrap}}
+nav a{{font-size:12px;padding:5px 12px;border:1px solid #d9dde3;border-radius:16px;text-decoration:none;color:#4e5969;white-space:nowrap;cursor:pointer}}
+nav a:hover{{border-color:#165dff;color:#165dff}}
+
+/* Summary table */
+.summary-table{{width:100%;border-collapse:collapse;font-size:12px;margin:12px 0}}
+.summary-table th,.summary-table td{{padding:6px 10px;text-align:left;border-bottom:1px solid #e5e6eb}}
+.summary-table th{{color:#86909c;font-weight:500}}
+.summary-table .bad{{color:#f53f3f;font-weight:600}}
+.summary-table .warn{{color:#d25f00}}
+.summary-table .good{{color:#00a854}}
+
+/* Verdict banner */
+.verdict{{padding:8px 14px;border-radius:8px;font-size:13px;margin:8px 0}}
+.verdict.trash{{background:#fff1f0;border:1px solid #ffa39e;color:#cf1322}}
+.verdict.keep{{background:#f6ffed;border:1px solid #b7eb8f;color:#389e0d}}
+.verdict.warn{{background:#fffbe6;border:1px solid #ffe58f;color:#d48806}}
+
+/* Domain list */
+.domain-list{{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}}
+.domain-chip{{font-size:11px;padding:3px 8px;border-radius:12px;background:#f0f4ff;color:#4e5969;border:1px solid #d6e4ff}}
+.domain-chip .cnt{{color:#165dff;font-weight:600;margin-left:2px}}
+.domain-chip.spam{{background:#fff1f0;border-color:#ffa39e;color:#cf1322}}
+</style>
+</head>
+<body>
+<header>
+  <h1>System B 信源质量审查 · {search_date}（早班）</h1>
+  <div class="sub">DDGS + Sogou微信 + 36kr RSS + IT之家 RSS · 原始抓取 {total_raw} 条 → 去重后 {total_deduped} 条</div>
+  <div class="stats">
+    <div class="stat">去重结果 <b>{total_deduped}</b></div>
+    <div class="stat">信源类型 <b>{len(by_source)}</b></div>
+    <div class="stat">搜索轮次 <b>{len(rounds_summary)}</b></div>
+"""
+
+    # Per-source stats
+    for stype, items in sorted(by_source.items(), key=lambda x: -len(x[1])):
+        label, color, desc = SOURCE_LABELS.get(stype, (stype, "#86909c", ""))
+        with_d, total = date_coverage.get(stype, (0, len(items)))
+        pct = with_d * 100 // total if total else 0
+        html += f'    <div class="stat">{label} <b>{len(items)}</b> <span class="{"bad" if pct < 20 else ""}">日期覆盖率 {pct}%</span></div>\n'
+
+    html += """  </div>
+</header>
+
+<!-- Round summary -->
+<div style="padding:14px 24px;max-width:1200px">
+  <h2 style="font-size:15px;margin-bottom:8px">搜索轮次总览</h2>
+  <table class="summary-table">
+    <tr><th>轮次</th><th>主题</th><th>信源</th><th>查询数</th><th>原始</th><th>去重后</th><th>评估</th></tr>
+"""
+
+    for r in rounds_summary:
+        rtype = r["type"]
+        label, color, _ = SOURCE_LABELS.get(rtype, (rtype, "#86909c", ""))
+        after = r["after_dedup"]
+        raw = r["results_found"]
+
+        if raw == 0:
+            grade = '<span class="bad">0结果</span>'
+        elif after < 0:
+            grade = f'<span class="warn">被清洗{abs(after)}条</span>'
+        elif after <= 3 and raw >= 10:
+            grade = f'<span class="bad">仅{after}条幸存</span>'
+        elif raw < 5:
+            grade = f'<span style="color:#86909c">结果少({raw})</span>'
+        else:
+            grade = f'<span class="good">{after}条</span>'
+
+        html += f"""    <tr>
+      <td>R{r["round"]}</td>
+      <td>{r["topic"]}</td>
+      <td><span style="color:{color};font-weight:500">{label}</span></td>
+      <td>{r["queries_count"]}</td>
+      <td>{raw}</td>
+      <td>{after}</td>
+      <td>{grade}</td>
+    </tr>
+"""
+
+    html += """  </table>
+</div>
+
+<!-- Per-source nav -->
+<nav>
+"""
+
+    for stype in sorted(by_source.keys()):
+        label, color, _ = SOURCE_LABELS.get(stype, (stype, "#86909c", ""))
+        count = len(by_source[stype])
+        html += f'  <a href="#src-{stype}">{label} ({count}条)</a>\n'
+
+    html += """  <a href="#summary-verdict" style="border-color:#f53f3f;color:#f53f3f">判决汇总 ↓</a>
+</nav>
+
+"""
+
+    # ── Per-source detail ──
+    SPAM_DOMAINS = {
+        "instagram.com", "linkedin.com", "facebook.com", "reddit.com", "x.com",
+        "cnblogs.com", "zhuanlan.zhihu.com", "github.com",
+    }
+
+    for stype in sorted(by_source.keys(), key=lambda s: -len(by_source[s])):
+        items = by_source[stype]
+        label, color, desc = SOURCE_LABELS.get(stype, (stype, "#86909c", ""))
+        with_d, total = date_coverage.get(stype, (0, len(items)))
+        pct = with_d * 100 // total if total else 0
+
+        # Tier stats
+        tier0 = sum(1 for r in items if r.get("_source_tier") == 0)
+        repost = sum(1 for r in items if r.get("_is_repost_platform"))
+        no_date = sum(1 for r in items if r.get("_date_confidence") == "none")
+
+        # Quality verdict
+        if pct == 0:
+            verdict_class = "trash"
+            verdict_text = "全部无日期 — 此源抓取质量极差"
+        elif pct < 30:
+            verdict_class = "warn"
+            verdict_text = f"仅 {pct}% 有日期，大量无日期信息"
+        else:
+            verdict_class = "keep"
+            verdict_text = f"日期覆盖率 {pct}%，质量可用"
+
+        # Domain list
+        domains = by_source_domains.get(stype, Counter())
+
+        html += f"""<div class="source-section" id="src-{stype}">
+  <div class="source-header">
+    <span class="source-dot" style="background:{color}"></span>
+    <span class="source-name">{label}</span>
+    <span class="source-count">— {len(items)} 条 · {desc}</span>
+  </div>
+  <div class="verdict {verdict_class}">{verdict_text} · 无日期 {no_date}/{len(items)} · 转载平台 {repost} · Tier0(未知来源) {tier0}/{len(items)}</div>
+  <div style="margin-bottom:8px">
+    <strong style="font-size:12px;color:#86909c">涉及域名 ({len(domains)} 个):</strong>
+    <div class="domain-list">
+"""
+
+        for domain, cnt in domains.most_common(30):
+            is_spam = any(s in domain for s in SPAM_DOMAINS)
+            spam_class = ' spam' if is_spam else ''
+            html += f'      <span class="domain-chip{spam_class}">{domain}<span class="cnt">{cnt}</span></span>\n'
+
+        html += """    </div>
+  </div>
+"""
+
+        # Group by topic
+        by_topic = defaultdict(list)
+        for item in items:
+            by_topic[item["_topic"]].append(item)
+
+        for topic in sorted(by_topic.keys()):
+            topic_items = by_topic[topic]
+            html += f"""  <div style="margin-bottom:4px;margin-top:12px;color:#86909c;font-size:12px;font-weight:500">
+    {topic} ({len(topic_items)}条)
+  </div>
+"""
+            for i, item in enumerate(topic_items, 1):
+                url = item["url"]
+                title = item["title"]
+                snippet = item.get("snippet", "")
+                query = item.get("_query", "")
+
+                try:
+                    domain = urlparse(url).netloc or "(空域名)"
+                except:
+                    domain = "(解析失败)"
+
+                # Garbage indicators
+                indicators = []
+                if item.get("_is_repost_platform"):
+                    indicators.append('<span class="gi repost">转载平台</span>')
+                if item.get("_date_confidence") == "none":
+                    indicators.append('<span class="gi nodate">无日期</span>')
+                if item.get("_date_suspicious"):
+                    indicators.append('<span class="gi susdate">日期可疑</span>')
+                if item.get("_source_tier") == 0:
+                    indicators.append('<span class="gi tier0">未知来源</span>')
+                if any(s in domain for s in SPAM_DOMAINS):
+                    indicators.append('<span class="gi seo-spam">可疑域名</span>')
+
+                ct = item.get("_content_type", "")
+                pub_time = item.get("pub_time", "")
+
+                html += f"""    <div class="card">
+      <div class="idx">#{i} · <span class="domain">{domain}</span> · {ct}{' · ' + pub_time if pub_time else ''}</div>
+      <h3><a href="{url}" target="_blank">{title}</a></h3>
+      <div class="snip">{snippet[:300]}{'...' if len(snippet) > 300 else ''}</div>
+      <div class="meta">
+        <span>查询: {query[:60]}{'...' if len(query) > 60 else ''}</span>
+        <span class="topic-tag">{topic}</span>
+"""
+
+                if indicators:
+                    html += f"""        <div class="garbage-indicators">{' '.join(indicators)}</div>
+"""
+                html += """      </div>
+    </div>
+"""
+
+        html += """</div>
+"""
+
+    # ── Summary Verdict ──
+    html += f"""<div id="summary-verdict" style="padding:14px 24px;max-width:1200px">
+  <h2 style="font-size:15px;margin-bottom:12px;border-bottom:2px solid #f53f3f;padding-bottom:8px">判决汇总</h2>
+  <table class="summary-table">
+    <tr><th>信源</th><th>结果数</th><th>日期覆盖率</th><th>域名数</th><th>无日期</th><th>转载平台</th><th>Tier0</th><th>建议</th></tr>
+"""
+
+    for stype in sorted(by_source.keys(), key=lambda s: -len(by_source[s])):
+        items = by_source[stype]
+        label, color, _ = SOURCE_LABELS.get(stype, (stype, "#86909c", ""))
+        with_d, total = date_coverage.get(stype, (0, len(items)))
+        pct = with_d * 100 // total if total else 0
+        tier0 = sum(1 for r in items if r.get("_source_tier") == 0)
+        repost = sum(1 for r in items if r.get("_is_repost_platform"))
+        no_date = sum(1 for r in items if r.get("_date_confidence") == "none")
+        domains = by_source_domains.get(stype, Counter())
+
+        if "ddgs" in stype and pct == 0:
+            suggestion = '<span class="bad">待定 — 需确认 pub_time 为何全空（可能数据落盘丢失）</span>'
+        elif "sogou" in stype:
+            suggestion = '<span class="bad">放弃 — 全部无日期、无域名、营销号为主</span>'
+        elif pct >= 80:
+            suggestion = '<span class="good">保留 — 日期覆盖好、域名权威</span>'
+        elif pct == 0:
+            suggestion = '<span class="bad">放弃 — 全部无日期</span>'
+        else:
+            suggestion = '<span class="warn">待观察</span>'
+
+        html += f"""    <tr>
+      <td><span style="color:{color};font-weight:500">{label}</span></td>
+      <td>{len(items)}</td>
+      <td class="{"bad" if pct < 30 else "good"}">{pct}%</td>
+      <td>{len(domains)}</td>
+      <td>{no_date}</td>
+      <td>{repost}</td>
+      <td>{tier0}</td>
+      <td>{suggestion}</td>
+    </tr>
+"""
+
+    html += f"""  </table>
+  <div style="margin-top:12px;padding:12px;background:#fffbe6;border:1px solid #ffe58f;border-radius:8px;font-size:13px">
+    <strong>注意：</strong>DDGS 在管道日志中显示日期覆盖率 38-64%（如 "DATE-COV 29/52 (55%)"），但最终 JSON 中 <code>pub_time</code> 全部为空。
+    可能原因：(1) 日期提取在 jank-cleaning 阶段丢失 (2) 日期存入了搜索时内存但未序列化到 JSON。
+    建议检查 <code>run_full_pipeline.py</code> 中 <code>pub_time</code> 的序列化逻辑。
+  </div>
+</div>
+
+<div style="text-align:center;padding:24px;color:#86909c;font-size:12px">
+  System B · Generated from {Path(json_path).name} · {len(results)} results · {len(by_source)} source types
+</div>
+</body>
+</html>"""
+
+    out_path = Path(json_path).parent.parent / "output" / f"systemB_source_review_{search_date}.html"
+    out_path.write_text(html, encoding="utf-8")
+    print(f"Written {len(results)} results -> {out_path}")
+    return str(out_path)
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        path = sys.argv[1]
+    else:
+        path = "D:/click/molikeji/agent/1content-ops-system/data/search_raw_2026-07-08.json"
+    main(path)

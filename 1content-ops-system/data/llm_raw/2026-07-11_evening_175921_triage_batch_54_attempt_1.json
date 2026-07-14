@@ -1,0 +1,9 @@
+{
+  "batch_idx": 54,
+  "candidate_count": 5,
+  "request_time": "2026-07-12T17:59:21",
+  "finish_reason": "stop",
+  "usage": {},
+  "error": null,
+  "content": "{\"triage\": [{\"candidate_id\": \"1\", \"keep\": true, \"reason\": \"seed\", \"event_subject\": \"E15\", \"event_object\": \"obj\", \"event_action\": \"launch\", \"event_date\": \"2026-07-11\", \"category\": \"\\u5e02\\u573a\\u70ed\\u70b9\", \"track\": \"track1\", \"preliminary_heat\": 75, \"source_evidence\": \"credible\"}, {\"candidate_id\": \"2\", \"keep\": true, \"reason\": \"seed\", \"event_subject\": \"E16\", \"event_object\": \"obj\", \"event_action\": \"launch\", \"event_date\": \"2026-07-11\", \"category\": \"\\u5e02\\u573a\\u70ed\\u70b9\", \"track\": \"track1\", \"preliminary_heat\": 75, \"source_evidence\": \"credible\"}, {\"candidate_id\": \"3\", \"keep\": true, \"reason\": \"seed\", \"event_subject\": \"E17\", \"event_object\": \"obj\", \"event_action\": \"launch\", \"event_date\": \"2026-07-11\", \"category\": \"\\u5e02\\u573a\\u70ed\\u70b9\", \"track\": \"track1\", \"preliminary_heat\": 75, \"source_evidence\": \"credible\"}, {\"candidate_id\": \"4\", \"keep\": true, \"reason\": \"seed\", \"event_subject\": \"E18\", \"event_object\": \"obj\", \"event_action\": \"launch\", \"event_date\": \"2026-07-11\", \"category\": \"\\u5e02\\u573a\\u70ed\\u70b9\", \"track\": \"track1\", \"preliminary_heat\": 75, \"source_evidence\": \"credible\"}, {\"candidate_id\": \"5\", \"keep\": true, \"reason\": \"seed\", \"event_subject\": \"E19\", \"event_object\": \"obj\", \"event_action\": \"launch\", \"event_date\": \"2026-07-11\", \"category\": \"\\u5e02\\u573a\\u70ed\\u70b9\", \"track\": \"track1\", \"preliminary_heat\": 75, \"source_evidence\": \"credible\"}]}"
+}

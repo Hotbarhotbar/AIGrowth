@@ -1,0 +1,18 @@
+{
+  "batch_idx": 10,
+  "candidate_count": 4,
+  "request_time": "2026-07-12T15:33:47",
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 7135,
+    "completion_tokens": 286,
+    "total_tokens": 7421,
+    "prompt_tokens_details": {
+      "cached_tokens": 6144
+    },
+    "prompt_cache_hit_tokens": 6144,
+    "prompt_cache_miss_tokens": 991
+  },
+  "error": null,
+  "content": "```json\n{\"triage\":[{\"candidate_id\":\"#1\",\"keep\":false,\"reason\":\"内容农场网站，非权威来源\",\"event_subject\":\"\",\"event_object\":\"\",\"event_action\":\"\",\"event_date\":null,\"category\":\"行业选题\",\"track\":\"track2\",\"preliminary_heat\":0,\"source_evidence\":\"blocked\"},{\"candidate_id\":\"#2\",\"keep\":true,\"reason\":\"权威政策发布，关联AI安全治理\",\"event_subject\":\"全国网络安全标准化技术委员会\",\"event_object\":\"人工智能安全治理框架\",\"event_action\":\"policy_update\",\"event_date\":\"2024-09-10\",\"category\":\"国家政策\",\"track\":\"track1\",\"preliminary_heat\":60,\"source_evidence\":\"credible\"},{\"candidate_id\":\"#3\",\"keep\":false,\"reason\":\"华为开发者文档，非新闻事件\",\"event_subject\":\"\",\"event_object\":\"\",\"event_action\":\"\",\"event_date\":null,\"category\":\"行业选题\",\"track\":\"track2\",\"preliminary_heat\":0,\"source_evidence\":\"weak\"},{\"candidate_id\":\"#4\",\"keep\":false,\"reason\":\"内容农场网站，非权威来源\",\"event_subject\":\"\",\"event_object\":\"\",\"event_action\":\"\",\"event_date\":null,\"category\":\"行业选题\",\"track\":\"track2\",\"preliminary_heat\":0,\"source_evidence\":\"blocked\"}]}\n```"
+}

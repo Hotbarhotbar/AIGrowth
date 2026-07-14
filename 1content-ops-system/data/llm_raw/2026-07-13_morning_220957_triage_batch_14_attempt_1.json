@@ -1,0 +1,18 @@
+{
+  "batch_idx": 14,
+  "candidate_count": 6,
+  "request_time": "2026-07-12T22:10:21",
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 7575,
+    "completion_tokens": 418,
+    "total_tokens": 7993,
+    "prompt_tokens_details": {
+      "cached_tokens": 6144
+    },
+    "prompt_cache_hit_tokens": 6144,
+    "prompt_cache_miss_tokens": 1431
+  },
+  "error": null,
+  "content": "{\"triage\":[{\"candidate_id\":\"#1\",\"keep\":true,\"reason\":\"可灵AI融资30亿美元，GEO相关\",\"event_subject\":\"快手\",\"event_object\":\"可灵AI\",\"event_action\":\"financing\",\"event_date\":\"2026-07-02\",\"category\":\"市场热点\",\"track\":\"track1\",\"preliminary_heat\":90,\"source_evidence\":\"credible\"},{\"candidate_id\":\"#2\",\"keep\":false,\"reason\":\"聚合页，内容无关GEO\",\"event_subject\":\"\",\"event_object\":\"\",\"event_action\":\"\",\"event_date\":null,\"category\":\"市场热点\",\"track\":\"track1\",\"preliminary_heat\":0,\"source_evidence\":\"blocked\"},{\"candidate_id\":\"#3\",\"keep\":false,\"reason\":\"AI导航站，非新闻，转载平台\",\"event_subject\":\"\",\"event_object\":\"\",\"event_action\":\"\",\"event_date\":null,\"category\":\"市场热点\",\"track\":\"track1\",\"preliminary_heat\":0,\"source_evidence\":\"blocked\"},{\"candidate_id\":\"#4\",\"keep\":false,\"reason\":\"GitHub个人仓库，内容杂乱无关\",\"event_subject\":\"\",\"event_object\":\"\",\"event_action\":\"\",\"event_date\":null,\"category\":\"市场热点\",\"track\":\"track1\",\"preliminary_heat\":0,\"source_evidence\":\"blocked\"},{\"candidate_id\":\"#5\",\"keep\":false,\"reason\":\"AI工具导航页，非新闻，转载平台\",\"event_subject\":\"\",\"event_object\":\"\",\"event_action\":\"\",\"event_date\":null,\"category\":\"市场热点\",\"track\":\"track1\",\"preliminary_heat\":0,\"source_evidence\":\"blocked\"},{\"candidate_id\":\"#6\",\"keep\":false,\"reason\":\"个人博客导航，非新闻，转载平台\",\"event_subject\":\"\",\"event_object\":\"\",\"event_action\":\"\",\"event_date\":null,\"category\":\"市场热点\",\"track\":\"track1\",\"preliminary_heat\":0,\"source_evidence\":\"blocked\"}]}"
+}

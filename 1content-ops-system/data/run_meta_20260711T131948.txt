@@ -1,0 +1,6 @@
+D:/KDR/anaconda/python.exe scripts/run_pipeline.py evening --wsa-profile expanded --target-new 50
+START=2026-07-11T13:19:48
+LOG=data/run_log_target_new_50_20260711T131948.txt
+PY=D:\KDR\anaconda\python.exe
+EXIT=0
+END=2026-07-11T13:23:08

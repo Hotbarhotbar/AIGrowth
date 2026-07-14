@@ -1,0 +1,18 @@
+{
+  "batch_idx": 7,
+  "candidate_count": 5,
+  "request_time": "2026-07-14T15:20:15",
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 7095,
+    "completion_tokens": 379,
+    "total_tokens": 7474,
+    "prompt_tokens_details": {
+      "cached_tokens": 5760
+    },
+    "prompt_cache_hit_tokens": 5760,
+    "prompt_cache_miss_tokens": 1335
+  },
+  "error": null,
+  "content": "```json\n{\n  \"topics\": [],\n  \"rejects\": [\n    {\n      \"candidate_id\": \"#1\",\n      \"reason\": \"来源为 t66g.com（内容农场），摘要为多篇旧闻拼凑（2025-02-13 文心一言、2025年Trae），缺乏单一可验证新闻事件，且标题为空洞口号无实质内容，不符合新闻质量规则。\"\n    },\n    {\n      \"candidate_id\": \"#2\",\n      \"reason\": \"英文新闻标题提及加拿大监管机构引用 Anthropic 的 Claude Mythos 对银行发出网络风险警告，但与 GEO/AI 搜索/数字营销无直接关联，属于金融监管+网络安全范畴，关联度硬门槛不满足。\"\n    },\n    {\n      \"candidate_id\": \"#3\",\n      \"reason\": \"标题提及 Anthropic 延长 Fable 5 且不讨论 Cursor 内部发现，但摘要和来源（The New Stack）未提供具体事件日期和可验证细节，无法判断是否为新事件或旧闻炒作，且与 GEO 行业无直接关联。\"\n    },\n    {\n      \"candidate_id\": \"#4\",\n      \"reason\": \"标题'智能体手机抢热度'过于模糊，来源为手机网易网（转载平台），摘要仅重复标题无实质内容，无法判断具体事件，不符合新闻质量规则。\"\n    },\n    {\n      \"candidate_id\": \"#5\",\n      \"reason\": \"标题提及阶跃星辰举办终端品牌暨智能体发布会，来源东方财富（财经转载平台），摘要无具体细节（如产品名称、功能、数据），无法判断是否为真实新闻事件，且与 GEO 行业关联度不足（智能体手机终端更偏向硬件/消费电子）。\"\n    }\n  ]\n}\n```"
+}

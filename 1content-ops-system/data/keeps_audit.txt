@@ -1,0 +1,262 @@
+projected_insert_final = 29
+
+[1] level=S
+    title: 这家六小龙上新全家桶，Agent接管终端关键一战！老黄预言时代来了|阶跃星辰|大模型|模型|云端|手机_手机新浪网
+    source: 新浪财经
+    source_url: https://news.google.com/rss/articles/CBMimAFBVV95cUxPemprVFFwOU8xX0lRNTlZR3llb3VMeTZSUXgzdnlXeURRcG90NEF1dWFCUFF6RG1FODJVelRtNXlKYkd1WFZEOExNYU4xYmNUa0prUUZnTTVfc0RQMG8xckVYZFFadTEyTGwzdlVVWjkwQ2czQUMyamZMbi1aM3hhNzdqRnZ2bWZlUkM1cG9SdWpCdW03V19WYw?oc=5
+    underlying_event: 阶跃星辰|launch|Step Edg
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[2] level=A
+    title: SK海力士登陆美股，上市首日大涨近13%，OpenAI推出ChatGPT智能体
+    source: https://36kr.com/feed
+    source_url: https://36kr.com/p/3890553690192384?f=rss
+    underlying_event: OpenAI|上市传闻|上市传闻
+    signal_date: 2026-03-30
+    composite=False stale=False decision=keep
+    reason: 强结论(第一)无充分独立证据（仅事件存在被旁证，不等于具体结论成立），已改写为仅陈述已证实事实
+
+[3] level=S
+    title: 信用中国(四川南充)官网
+    source: tencent_wsa
+    source_url: https://www.credit.nanchong.gov.cn/
+    underlying_event: 中央网信办|policy_update|AI应用乱象
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[4] level=A
+    title: 互联网信息服务算法备案系统
+    source: tencent_wsa
+    source_url: http://beian.cac.gov.cn/
+    underlying_event: 国家互联网信息办公室|发布上线|算法备案系统
+    signal_date: 2022-12-22
+    composite=False stale=False decision=keep
+    reason: 
+
+[5] level=A
+    title: 江苏网信网
+    source: tencent_wsa
+    source_url: https://jswx.gov.cn/
+    underlying_event: 江苏网信办|发布上线|生成式AI备案
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[6] level=S
+    title: 专项治理 - 信用中国(河南)
+    source: tencent_wsa
+    source_url: https://credit.henan.gov.cn/ca/20171023000014.htm
+    underlying_event: 中央网信办|policy_update|月活数据
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[7] level=A
+    title: 大模型的百亿融资背后：解锁MiniMax的韧性长跑模式
+    source: 新浪财经
+    source_url: https://news.google.com/rss/articles/CBMisgFBVV95cUxPT2E5a2pCNWw5bl9BYXpSSVdLOFNHRHR4eWNIcU9mVGptcW9KeGpRS254TTc2OXY3aGFOUkV3RHhDWlhWeTlVVW1sNHlvMVZ2MlRTSjlSdGEzemFsR0hhVFljY3RaVV9DN1BpVVMtVDhwbWFZRG95RnBtMWRlbEdBYklXSlBOQk5TQ2xZWHA0QXNOM1gxQWVjOHRtY3doTEE1UEdZM3U2RTlLUGx0ekZ3cGZn?oc=5
+    underlying_event: MiniMax|融资估值|融资估值
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[8] level=A
+    title: 广州市委网信办-中共广州市委网络安全和信息化委员会办公室-广州网信办-文章列表
+    source: tencent_wsa
+    source_url: https://www.gzwxb.gov.cn/url/328
+    underlying_event: 广州网信办|合规管制|合规管制
+    signal_date: 2026-07-03
+    composite=False stale=False decision=keep
+    reason: 
+
+[9] level=S
+    title: 两家大模型公司“前后脚”发布内部信：智谱创始人提出未来两年“摸高计划”；MiniMax创始人宣布暂停自己薪酬
+    source: 东方财富
+    source_url: https://news.google.com/rss/articles/CBMiYEFVX3lxTE14RURBYTRON0RFeHM0TTRmTE9SOTBkbGRGNmRQcy1fMDdLYmplZUZlNFdpXzBFVC1tR051MkpoTGk3YmdLWHRic0ZKeERBS01ZcDUyR3JKSUMwdHh6TUdtSg?oc=5
+    underlying_event: 智谱AI|发布上线|摸高计划
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[10] level=A
+    title: 解禁日＝崩盘日？最悲壮国产大模型，CEO放弃工资
+    source: 搜狐网
+    source_url: https://news.google.com/rss/articles/CBMijAFBVV95cUxOdEtYWG9VR3ZUSG1UaS1iU2ZiWjE2RTJ0Yjg5N1lmSVZ2YXlVY2ZNbnVWSTdzT28xbUFFYS1tZnhKMUpUZVJtdDhVaUVDT2phQ2NjSVdjSERzaWlaMF9oazFDdFBpT0k5MDNuU0JhSlVYcncwcVRyc05YSUJENGtPVUM0ZDhuRXRYZHhZNg?oc=5
+    underlying_event: MiniMax|policy_update|CEO薪酬
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[11] level=A
+    title: 珠海市政务服务和数据管理局政府信息公开平台
+    source: 珠海市人民政府
+    source_url: https://www.zhuhai.gov.cn/zwfwglj/gkmlpt/policy
+    underlying_event: 国务院|合规管制|合规管制
+    signal_date: 2026-06-23
+    composite=False stale=False decision=keep
+    reason: 
+
+[12] level=B
+    title: 长三角网信  江苏网信网
+    source: tencent_wsa
+    source_url: https://www.jswx.gov.cn/csj/
+    underlying_event: 上海市网信办|发布上线|合规管制
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[13] level=A
+    title: 月之暗面黄震昕：Kimi的目标是和海外三家模型掰手腕
+    source: 东方财富
+    source_url: https://news.google.com/rss/articles/CBMiYEFVX3lxTE1xM1hnWTlOd0QzZWJNNkU4OW1LTzVaSUJITkpFZEFwWExQVlI3dTl5SVE3N1FzRHdQMjdqVTYzVjBnLVhRQ2Q2cllDakZMbjFkZkJlNE80OEtNQU82NGpSVw?oc=5
+    underlying_event: 月之暗面|feature_update|Kimi
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[14] level=A
+    title: OpenAI bets on families as ChatGPT goes deeper into households
+    source: TechCrunch
+    source_url: https://news.google.com/rss/articles/CBMingFBVV95cUxQejc4ZzlWMHg1UjR3UTJTWjFMRHcwNGVDV3FqbEg0R2UyMUVIaWJhOXZqSjJ3dlNlbkxRTXQ4ZDJ1eDhpdmdyaTJCUlZqa2wwWExoT2ZWemkzbHY1ejZxWk5pVlBHWGpYRlVFT29xY3B1S1IyNmNwMXo1THFxa3Q4aDU4OXpLRUVuTGtxbmtwUEVxSEg0Q0pzSG9paDFVdw?oc=5
+    underlying_event: OpenAI|feature_update|ChatGPT家
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[15] level=S
+    title: AlphaEvolve is available for everyone | Google Cloud Blog
+    source: ddgs
+    source_url: https://cloud.google.com/blog/products/ai-machine-learning/alphaevolve-is-available-for-everyone
+    underlying_event: Google Cloud|self_service_launch|AlphaEvo
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[16] level=A
+    title: 快手旗下可灵AI去年净亏损19亿元 程一笑却称要在5年内完成上市
+    source: 新浪财经
+    source_url: https://news.google.com/rss/articles/CBMigwJBVV95cUxPWEx1X1pobTg2SzJjWnItNUZvN3BHVXhTTmxMQlpkNWpQZnZPb3FwUjdhT1UwS0ZWSDA2V1Uzdm5LeElPeERROGtfWnFuSm9UNTRSUUJIOXhKWEg4TzlBTlFrb2l0ZGlMX0VKeVJaUlMwUmtVVUlKb1ROc3Z6a1pFMEJvTHJ5T1NPeWxsNVJMTnVzTkYxNWx0ZkV6RXBYS25DUE9SbUdiWG9EN0NaTjNlMnFidGFiNU4zdjdzekt5WkJkNGEtTDFRNXdtNWx1T3NVQnN1eTVSbkdQQ0R6SF9keTZGanUzem11MzYxVFJIQUN3bGF4T1U3T1VvOFl6Z2FZdVBj?oc=5
+    underlying_event: 可灵|financing|上市传闻
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[17] level=A
+    title: We're rolling out AlphaEvolve widely to solve Google Cloud ...
+    source: ddgs
+    source_url: https://blog.google/innovation-and-ai/infrastructure-and-cloud/google-cloud/alphaevolve-on-cloud/
+    underlying_event: Google Cloud|regional_expansion|AlphaEvo
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[18] level=S
+    title: US Eases Export Curbs on UAE, Opening Door for AI Chip Sales
+    source: Bloomberg.com
+    source_url: https://news.google.com/rss/articles/CBMirwFBVV95cUxQaVEzYmM2SWx3eHBwdUxjbjhCZzBWc2FITVlfOS1JTFMyeElaeDAwQzVKeG9SOG1sMGpTSVI1V0tjSUIzX3NEbGloQVhlSkdkR0EtSEdFNmhFcGwtS18xMWlEQVctelppaWxXREc4akd1ZHdsNkJhN3NkUjhXXzZXM1dtdnFkSWFuQjNZZXVMVF9PdFg1RE53RWpDRl9ESWhhRjZBN3A5ZlFaSDAweTFn?oc=5
+    underlying_event: US Government|policy_update|AI Chip 
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[19] level=A
+    title: US makes it easier to export Nvidia AI chips and military equipment to the UAE
+    source: Reuters
+    source_url: https://news.google.com/rss/articles/CBMizgFBVV95cUxPd0RpM0tkVDY3RXZ5NzBYZnZKR1hkME1NSVE2TVdNYUJCSjY5VWk1LUhfUFd3NTlMdktER1MtOHhEUjVVOHRhSHcxTGh2TFlFMTNsZmt2dzk0WTdFbHUxZm5SNExFX3JyNldDWHpYcHg1dFRGWGdoX2Y5QU1UUGR1TmpodmktT3lXenhad3JqOTMtUERoZmpFX0dMTFh1VEtQdEp5ZERMRGJYNjloTG94X05Ka2pYQWFlU1NENjFTd0tTN002dFBOb3g0d0QxUQ?oc=5
+    underlying_event: US Government|policy_update|Nvidia A
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[20] level=B
+    title: 报告：AI大模型商业化“落地战”全面打响__财经头条__新浪财经
+    source: ddgs
+    source_url: https://t.cj.sina.com.cn/articles/view/9171525735/222aa606700103ap1k
+    underlying_event: 北京第四波科技智库|发布上线|中国AI大模型商
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[21] level=A
+    title: 2026年7月新规落地，AIGC合规迎来全面升级！
+    source: ddgs
+    source_url: https://cloud.tencent.com/developer/article/2701369
+    underlying_event: 中国网信办|合规管制|合规管制
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[22] level=A
+    title: Kimi首张AI原生信用卡敲定美国运通、农业银行，未来将探索智能体支付
+    source: 新浪财经
+    source_url: https://news.google.com/rss/articles/CBMilAFBVV95cUxQSXFheG16QlBYUGplYTNUbmduN1V3LXNaRDFLS2dPakNIWkNCNExiMllfYzQtZVRUdXpJSTl3V1JBdU9oS3Y4aUo1MXh4WHpFRjl5TkJoWEFhR1dra01FNFcyVExSY1BBNGhxQXE2WTM3Rk1zLVhqalhkYlRPOGpscFVrNEp6Y1ZYS2txSUp6aUVHdWNR?oc=5
+    underlying_event: 月之暗面|partnership|AI原生信用卡
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[23] level=B
+    title: 月之暗面Kimi借助亚马逊云科技推进全球业务发展
+    source: 网易
+    source_url: https://news.google.com/rss/articles/CBMiYkFVX3lxTE91c2taNWZFU0NEdHczdWtnM0dBTXgtOWxnSEU2YUR0REk3S21pQ1V6eUJhVE9lZ0UyeUR6RWlQR0M3ZEpwVHp2MzJmNk1rVE81cmNQSkt3NkF5RGlXNmZYckR3?oc=5
+    underlying_event: 月之暗面Kimi|partnership|Kimi
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[24] level=A
+    title: 国家金融监督管理总局 - nfra.gov.cn
+    source: ddgs
+    source_url: https://www.nfra.gov.cn/cn/view/pages/ItemDetail.html?docId=1261784&itemId=928
+    underlying_event: 国家金融监督管理总局|发布上线|银行业保险业人工
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[25] level=A
+    title: 美团跑通国内首个五万卡国产万亿大模型训推，拼齐完整国产AI产业链版图
+    source: 网易
+    source_url: https://news.google.com/rss/articles/CBMiYkFVX3lxTE9QQlI5ZGdzNi1QUmYzSUphT1paSG1uRkFDc3F4eUpsb0xZZzdQNEk4dEtMLXJaenBFVHZLMlV5V0Fzal9WUV9uZEtxLU5wdjN1OV9sM3h3a0liUU1lazJUZnV3?oc=5
+    underlying_event: 美团|launch|LongCat-
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[26] level=A
+    title: 谷歌Gemma 4大反攻，中国开源模型即将迎战
+    source: ddgs
+    source_url: https://h5.ifeng.com/c/vivoArticle/v002Gkd9Zel976eTdKfPYeWCBXy4ni0yEHPbDoGv2fOV6G0__?isNews=1&showComments=0
+    underlying_event: Google|发布上线|Gemma 4
+    signal_date: 2026-04-02
+    composite=False stale=False decision=keep
+    reason: 
+
+[27] level=A
+    title: OpenAI says GPT 5.6 is the ‘preferred model’ for Microsoft Copilot 365 amid breakup chatter
+    source: TechCrunch
+    source_url: https://news.google.com/rss/articles/CBMivAFBVV95cUxQNHpKYVNrMUdfcEtpTkM4Q2VVczFna1VodlE5UU02MTI2aGtGVVhrbzM5amNnU2dMREJrcHEySUI5Z2NOMHUtOXZZeVAzZTRDcHNtQXN3cXJPNGZYdXpLcWtHSl9kamwtVEdDM2lpcEhoTWlnYUpJVlQ5Rl9UMERnZlU0MHZDa2N2bXpZVnRReGgzRFh2c2dZbDhORGZfakhUemszYkYzYUp5ZUEwSVJSWFFpdXZtYTdRTmdKMQ?oc=5
+    underlying_event: OpenAI|feature_update|GPT 5.6
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 
+
+[28] level=B
+    title: 百度AI将亮相WAIC 2026,集中展示多款智能体应用
+    source: 腾讯网
+    source_url: https://new.qq.com/rain/a/20260712A03DBR00
+    underlying_event: 百度|发布上线|AI智能体
+    signal_date: 2026-07-17
+    composite=False stale=False decision=keep
+    reason: 
+
+[29] level=A
+    title: 百度AI将携智能体全家桶亮相WAIC 2026
+    source: 腾讯网
+    source_url: https://new.qq.com/rain/a/20260712A04CIN00
+    underlying_event: 百度|partnership|智能体全家桶
+    signal_date: None
+    composite=False stale=False decision=keep
+    reason: 

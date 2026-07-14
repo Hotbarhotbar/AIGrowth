@@ -1,0 +1,18 @@
+{
+  "batch_idx": 10,
+  "candidate_count": 4,
+  "request_time": "2026-07-12T21:01:26",
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 7135,
+    "completion_tokens": 318,
+    "total_tokens": 7453,
+    "prompt_tokens_details": {
+      "cached_tokens": 7040
+    },
+    "prompt_cache_hit_tokens": 7040,
+    "prompt_cache_miss_tokens": 95
+  },
+  "error": null,
+  "content": "```json\n{\"triage\":[{\"candidate_id\":\"#1\",\"keep\":false,\"reason\":\"内容农场，非新闻，无GEO直接关联\",\"event_subject\":\"\",\"event_object\":\"\",\"event_action\":\"\",\"event_date\":\"null\",\"category\":\"市场热点\",\"track\":\"track1\",\"preliminary_heat\":0,\"source_evidence\":\"blocked\"},{\"candidate_id\":\"#2\",\"keep\":false,\"reason\":\"政策文件发布，但日期2024年严重过期\",\"event_subject\":\"全国网络安全标准化技术委员会\",\"event_object\":\"人工智能安全治理框架\",\"event_action\":\"policy_update\",\"event_date\":\"2024-09-09\",\"category\":\"国家政策\",\"track\":\"track1\",\"preliminary_heat\":30,\"source_evidence\":\"credible\"},{\"candidate_id\":\"#3\",\"keep\":false,\"reason\":\"帮助文档类，非新闻，无GEO关联\",\"event_subject\":\"华为\",\"event_object\":\"HarmonyOS开发者安全评估报告\",\"event_action\":\"official_doc_update\",\"event_date\":\"2026-06-25\",\"category\":\"行业选题\",\"track\":\"track2\",\"preliminary_heat\":15,\"source_evidence\":\"official\"},{\"candidate_id\":\"#4\",\"keep\":false,\"reason\":\"内容农场，非新闻，无GEO直接关联\",\"event_subject\":\"\",\"event_object\":\"\",\"event_action\":\"\",\"event_date\":\"null\",\"category\":\"市场热点\",\"track\":\"track1\",\"preliminary_heat\":0,\"source_evidence\":\"blocked\"}]}\n```"
+}

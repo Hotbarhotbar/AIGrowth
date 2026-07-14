@@ -1,0 +1,18 @@
+{
+  "batch_idx": 21,
+  "candidate_count": 15,
+  "request_time": "2026-07-10T10:42:34",
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 8805,
+    "completion_tokens": 1336,
+    "total_tokens": 10141,
+    "prompt_tokens_details": {
+      "cached_tokens": 5760
+    },
+    "prompt_cache_hit_tokens": 5760,
+    "prompt_cache_miss_tokens": 3045
+  },
+  "error": null,
+  "content": "{\"topics\":[{\"title\":\"支付宝AI开放平台上线：GEO服务商接入“阿宝”的跨端分发新机会\",\"category\":\"市场热点\",\"track\":\"track1\",\"heat_score\":85,\"level\":\"S\",\"source\":\"凤凰网科技,腾讯新闻,太平洋科技\",\"source_url\":\"https://new.qq.com/rain/a/20260707A03U3V00\",\"event_date\":\"2026-07-07\",\"pain_point\":\"\",\"summary\":\"7月7日，支付宝AI开放平台正式上线并开放邀测。商家/机构通过接入AI助手“阿宝”，可一次开发适配、跨端分发至手机、车机、AI眼镜、IoT等终端，实现统一管理。平台支持将小程序、API升级为MCP/Skill/Agent等AI可调用服务。\",\"keywords\":[\"支付宝AI开放平台\",\"阿宝\",\"跨端分发\",\"GEO\",\"AI助手\"],\"topic_reason\":\"【事实】7月7日，支付宝AI开放平台正式上线，面向企业开发者及代开发服务商开放邀测。平台核心能力是“一次接入，多端分发，统一管理”——商家/机构完成服务AI化升级后，可接入AI助手“阿宝”服务10亿用户，并通过“阿宝”跨端分发至手机、车机、AI眼镜、IoT等智能终端及大模型平台。平台提供四大核心能力：将现有小程序/API升级为AI可调用的MCP、Skill或Agent。\\n【定性】这是支付宝从“支付工具”向“AI服务分发入口”转型的标志性事件，意味着国内最大的生活服务场景正式向AI生态开放。\\n【影响】对GEO行业有3重影响：1）支付宝10亿用户池成为GEO服务商的新战场——品牌在“阿宝”上的推荐结果将直接影响生活服务类客户的可见度，GEO监测必须覆盖支付宝AI搜索场景；2）“一次接入、多端分发”意味着GEO服务商可以为客户提供跨终端（手机/车机/眼镜/IoT）的品牌可见度管理方案，从单一搜索引擎扩展到多端AI服务生态；3）MCP/Skill/Agent接口标准化降低了技术门槛，中小GEO服务商可基于支付宝AI开放平台搭建垂直行业解决方案。\\n【时效】事件7月7日发布，7月7-8日多家媒体集中报道，时效性强。\",\"angles\":[\"角度1：支付宝AI开放平台上线，GEO服务商如何抢占10亿用户的AI搜索入口\",\"角度2：跨端分发时代来临——GEO监测从单一搜索扩展到手机、车机、AI眼镜\",\"角度3：MCP/Skill/Agent标准化接口，中小GEO服务商的低门槛入场机会\"],\"score_detail\":{\"virality\":20,\"timeliness\":25,\"topic_heat\":15,\"industry_impact\":15,\"commercial_value\":10,\"big_tech_relevance\":5,\"actionability\":3,\"exclusivity\":2},\"event_structure\":{\"event_subject\":\"支付宝\",\"event_object\":\"AI开放平台\",\"event_action\":\"launch\",\"event_delta\":\"面向企业开发者及代开发服务商开放邀测，支持一次接入多端分发\",\"event_stage\":\"self_service_launch\",\"canonical_title\":\"支付宝AI开放平台正式上线并开放邀测\"}},{\"title\":\"百度文心大模型5.1发布：多维弹性预训练降低GEO服务商算力门槛\",\"category\":\"市场热点\",\"track\":\"track1\",\"heat_score\":78,\"level\":\"A\",\"source\":\"深圳市南部网络信息技术有限公司（转载百度官方信息）\",\"source_url\":\"http://ijkqnb.hvicdcj.com/\",\"event_date\":\"2026-07-08\",\"pain_point\":\"\",\"summary\":\"百度正式发布文心大模型5.1，采用“多维弹性预训练”技术，仅以业界同规模模型约6%的预训练成本达到领先水平，登顶LMArena搜索榜国内第一。该模型在事实性、指令遵循、智能体等能力上显著提升。\",\"keywords\":[\"百度文心大模型5.1\",\"多维弹性预训练\",\"算力成本\",\"GEO\",\"LMArena\"],\"topic_reason\":\"【事实】7月8日，百度在WAVE SUMMIT大会上正式发布文心大模型5.1。该模型采用“多维弹性预训练”技术，仅以业界同规模模型约6%的预训练成本达到基础效果领先水平，登顶LMArena搜索榜国内第一。在事实性、指令遵循、智能体等能力上提升显著，用户可在文心一言官网、文小言APP使用。\\n【定性】这是国产大模型在“成本-效果”平衡上的重大突破——6%的预训练成本意味着大模型规模化部署的经济账从根本上被改写。\\n【影响】对GEO行业有2重影响：1）文心5.1的智能体能力提升意味着百度AI搜索的推荐逻辑将更复杂，GEO服务商需要更新监测算法以适应新的排名因子；2）6%的预训练成本降低将加速大模型在各行业的普及，更多中小企业客户将拥抱AI搜索，GEO服务的客户基数有望扩大。\\n【时效】事件7月8日发布，当日集中报道，时效性强。\",\"angles\":[\"角度1：文心5.1预训练成本降至6%，GEO服务商算力成本博弈迎来新变量\",\"角度2：智能体能力提升，百度AI搜索推荐逻辑变化倒逼GEO监测升级\",\"角度3：国产大模型成本骤降，中小企业客户涌入AI搜索，GEO市场扩容\"],\"score_detail\":{\"virality\":18,\"timeliness\":25,\"topic_heat\":15,\"industry_impact\":13,\"commercial_value\":8,\"big_tech_relevance\":5,\"actionability\":3,\"exclusivity\":1},\"event_structure\":{\"event_subject\":\"百度\",\"event_object\":\"文心大模型5.1\",\"event_action\":\"launch\",\"event_delta\":\"采用多维弹性预训练技术，预训练成本仅为业界同规模模型约6%，登顶LMArena搜索榜国内第一\",\"event_stage\":\"self_service_launch\",\"canonical_title\":\"百度正式发布文心大模型5.1\"}}]}"
+}

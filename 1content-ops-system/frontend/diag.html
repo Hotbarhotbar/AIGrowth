@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>API 诊断</title>
+<style>
+body { font-family: system-ui; max-width: 900px; margin: 30px auto; padding: 0 20px; }
+.card { background: #f8f9fa; border-radius: 8px; padding: 16px; margin: 12px 0; border-left: 4px solid #4f46e5; }
+.error { border-left-color: #dc2626; }
+.ok { border-left-color: #059669; }
+h3 { margin: 0 0 8px; }
+pre { background: #1e1e2e; color: #cdd6f4; padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 13px; }
+button { background: #4f46e5; color: #fff; border: none; padding: 10px 24px; border-radius: 6px; font-size: 15px; cursor: pointer; }
+button:hover { background: #4338ca; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; margin-right: 6px; }
+.S { background: #dc2626; color: #fff; }
+.A { background: #d97706; color: #fff; }
+.B { background: #6b7280; color: #fff; }
+</style>
+</head>
+<body>
+<h2>内容运营系统 - API 诊断</h2>
+<div id="status">检测中...</div>
+<button onclick="runDiag()">重新检测</button>
+
+<div id="results"></div>
+
+<script>
+async function runDiag() {
+  const root = window.location.origin;
+  const out = document.getElementById("results");
+  out.innerHTML = '<div class="card"><h3>检测中...</h3><p>正在查询 API</p></div>';
+
+  const steps = [];
+
+  // Step 1: Check login status
+  try {
+    const meRes = await fetch(root + '/api/auth/me');
+    if (meRes.status === 401) {
+      steps.push({ ok: false, title: '登录状态', msg: '未登录！请先访问 ' + root + ' 登录后再试' });
+    } else {
+      const me = await meRes.json();
+      steps.push({ ok: true, title: '登录状态', msg: '已登录: ' + me.display_name + ' (' + me.username + ', ' + me.role + ')' });
+
+      // Step 2: Get topics
+      const tRes = await fetch(root + '/api/topics?per_page=100');
+      const tData = await tRes.json();
+      const items = tData.items || [];
+      steps.push({ ok: true, title: '选题 API', msg: '总计 ' + tData.total + ' 条, 当前返回 ' + items.length + ' 条' });
+
+      // Step 3: Show latest items
+      let itemHtml = '<table style="width:100%;border-collapse:collapse;font-size:13px">';
+      itemHtml += '<tr style="border-bottom:2px solid #ddd"><th style="text-align:left;padding:6px">#</th><th style="text-align:left">等级</th><th style="text-align:left">标题</th><th style="text-align:left">热度</th><th style="text-align:left">采集时间</th></tr>';
+      items.forEach((t, i) => {
+        itemHtml += '<tr style="border-bottom:1px solid #eee">';
+        itemHtml += '<td style="padding:6px">' + t.id + '</td>';
+        itemHtml += '<td><span class="badge ' + (t.level||'') + '">' + (t.level||'?') + '</span></td>';
+        itemHtml += '<td style="padding:6px">' + (t.title||'').substring(0, 50) + '</td>';
+        itemHtml += '<td>' + (t.heat_score||0) + '</td>';
+        itemHtml += '<td>' + (t.fetched_at||'').substring(0,19) + '</td>';
+        itemHtml += '</tr>';
+      });
+      itemHtml += '</table>';
+      steps.push({ ok: true, title: '选题列表（前' + Math.min(items.length, 30) + '条）', msg: itemHtml });
+
+      // Step 4: Stats
+      const sRes = await fetch(root + '/api/topics/stats?days=7');
+      const sData = await sRes.json();
+      let statHtml = sData.map(s => s.date + ': ' + s.count + ' 条').join('<br>');
+      steps.push({ ok: true, title: '近7天统计', msg: statHtml });
+    }
+  } catch(e) {
+    steps.push({ ok: false, title: '错误', msg: e.message });
+  }
+
+  // Render
+  out.innerHTML = steps.map(s =>
+    '<div class="card ' + (s.ok ? 'ok' : 'error') + '"><h3>' + s.title + '</h3>' + (typeof s.msg === 'string' ? '<p>' + s.msg + '</p>' : s.msg) + '</div>'
+  ).join('');
+
+  document.getElementById("status").innerHTML = '<span style="color:#059669">检测完成</span>';
+}
+
+runDiag();
+</script>
+</body>
+</html>

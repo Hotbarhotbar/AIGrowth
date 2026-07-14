@@ -1,0 +1,44 @@
+/* 选题分页：内容多时使用省略号而非生成全部页码。 */
+.pagination {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  flex-wrap:wrap;
+  padding:18px 0 2px;
+  margin-top:18px;
+  border-top:1px solid var(--gray-200);
+}
+.pagination-action, .pagination-page {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:34px;
+  height:34px;
+  padding:0 10px;
+  border:1px solid var(--gray-300);
+  border-radius:7px;
+  background:#fff;
+  color:var(--gray-700);
+  font-size:13px;
+  font-weight:650;
+  cursor:pointer;
+  transition:background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+}
+.pagination-action { gap:6px; }
+.pagination-page:hover:not(.is-current), .pagination-action:hover:not(:disabled) { border-color:var(--primary); background:var(--primary-light); color:var(--primary-dark); transform:translateY(-1px); }
+.pagination-page.is-current { border-color:var(--primary); background:linear-gradient(115deg, var(--primary), var(--secondary)); color:#fff; box-shadow:0 4px 10px rgba(83,99,220,.22); }
+.pagination-action:disabled { opacity:.42; cursor:not-allowed; }
+.pagination-pages { display:flex; align-items:center; gap:5px; min-width:0; }
+.pagination-ellipsis { display:inline-flex; align-items:center; justify-content:center; width:22px; height:34px; color:var(--gray-500); font-size:17px; letter-spacing:1px; }
+.pagination-total { margin-left:auto; color:var(--gray-500); font-size:12px; white-space:nowrap; }
+.pagination-total strong { color:var(--primary-dark); font-size:13px; }
+@media (max-width:640px) {
+  .pagination { gap:6px; }
+  .pagination-action { min-width:34px; padding:0 9px; }
+  .pagination-action span:last-child { display:none; }
+  .pagination-pages { gap:4px; }
+  .pagination-page { min-width:32px; height:32px; padding:0 7px; }
+  .pagination-ellipsis { width:16px; height:32px; }
+  .pagination-total { width:100%; margin:2px 0 0; }
+}

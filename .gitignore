@@ -1,4 +1,29 @@
 __pycache__/
 *.py[cod]
+*.db
 
+# 敏感文件
+.env
+*.env
+!.env.example
+
+# Node / 前端依赖
+node_modules/
+package-lock.json
+
+# 生成输出
 outputs/
+exports/
+logs/
+
+# 工作区
+work/
+
+# IDE / 工具配置
+.vscode/
+.claude/
+
+# 备份
+*_backup_*/
+backups/
+.git.bak

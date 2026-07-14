@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 数据库文件（含用户数据，不提交）
+data/*.db
+
+# 搜索日志（临时数据）
+data/*.json
+
+# WorkBuddy 项目数据
+.workbuddy/
+
+# IDE
+.vscode/
+.idea/
+
+# 环境
+backend/venv/
+*.log
+
+# 临时文件
+cookies.txt
+data/*.bak*
+data/*.debug
+output/

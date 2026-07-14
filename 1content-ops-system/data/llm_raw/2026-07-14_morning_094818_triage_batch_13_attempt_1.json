@@ -1,0 +1,18 @@
+{
+  "batch_idx": 13,
+  "candidate_count": 3,
+  "request_time": "2026-07-14T09:48:41",
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 6917,
+    "completion_tokens": 238,
+    "total_tokens": 7155,
+    "prompt_tokens_details": {
+      "cached_tokens": 6144
+    },
+    "prompt_cache_hit_tokens": 6144,
+    "prompt_cache_miss_tokens": 773
+  },
+  "error": null,
+  "content": "```json\n{\"triage\":[{\"candidate_id\":\"#1\",\"keep\":false,\"reason\":\"纯AI工具导航合集，非新闻事件\",\"event_subject\":\"\",\"event_object\":\"\",\"event_action\":\"\",\"event_date\":\"2026-07-12\",\"category\":\"市场热点\",\"track\":\"track2\",\"preliminary_heat\":20,\"source_evidence\":\"weak\"},{\"candidate_id\":\"#2\",\"keep\":false,\"reason\":\"聚合页，内容杂乱，与GEO无直接关联\",\"event_subject\":\"\",\"event_object\":\"\",\"event_action\":\"\",\"event_date\":\"2026-07-11\",\"category\":\"市场热点\",\"track\":\"track1\",\"preliminary_heat\":15,\"source_evidence\":\"weak\"},{\"candidate_id\":\"#3\",\"keep\":true,\"reason\":\"苏宁与阿里云AI合作，关联GEO零售场景\",\"event_subject\":\"苏宁易购\",\"event_object\":\"AI大模型\",\"event_action\":\"partnership\",\"event_date\":\"2026-07-11\",\"category\":\"市场热点\",\"track\":\"track1\",\"preliminary_heat\":65,\"source_evidence\":\"credible\"}]}\n```"
+}

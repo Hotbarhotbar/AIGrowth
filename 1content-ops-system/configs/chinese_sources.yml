@@ -1,0 +1,312 @@
+version: 1
+updated_at: "2026-06-28 21:50:55 +08:00"
+profile: doubao_replica_zh_geo_hotspot
+
+trust_levels:
+  A:
+    name: 主证据
+    description: 官方、监管、央媒、原始公告、原始产品发布，可支撑报告核心事实。
+  B:
+    name: 重要证据
+    description: 头部行业媒体、明确署名报道、可追溯原文，可支撑热点判断。
+  C:
+    name: 趋势信号
+    description: 社区文章、平台热帖、服务商文章，可提示讨论热度和用户痛点。
+  D:
+    name: 线索
+    description: 搜索摘要、转载、无日期、无法打开正文，只能用于继续追搜。
+
+source_types:
+  official: 政府、监管、平台官方、公司官方
+  central_media: 央媒、权威媒体
+  industry_media: 行业媒体、科技媒体
+  community: 技术社区、开发者社区、博客社区
+  platform: 内容平台、短视频平台、资讯聚合平台
+  search_result: 搜索结果页或聚合页
+  vendor: 服务商、厂商、自媒体营销内容
+
+evidence_roles:
+  primary_fact: 可作为选题事实依据
+  supporting_context: 可作为背景补充
+  trend_signal: 可作为热度和痛点信号
+  lead_only: 只作为追搜线索
+
+search_policy:
+  default_date_window_days: 7
+  prefer_original_url: true
+  require_url_for_main_topic: true
+  require_publish_time_for_main_topic: true
+  search_result_as_primary_fact: false
+  platform_signal_as_sole_primary_fact: false
+  min_primary_or_supporting_evidence_per_topic: 2
+  use_site_search_when_no_api: true
+  max_results_per_source: 10
+  provider_mode: standard
+  enabled_providers:
+    - rss
+    - baidu_hot
+    - baidu_search
+    - baidu_site_search
+    - toutiao_search
+    - wechat_sogou
+    - reserved_api
+  advanced_providers:
+    - rss
+    - baidu_hot
+    - tavily_search
+    - serper_search
+    - baidu_search
+    - baidu_site_search
+    - toutiao_search
+    - wechat_sogou
+    - reserved_api
+
+source_groups:
+  official_regulatory:
+    description: 监管、政策、处罚、备案和行业规则的主证据来源。
+    default_trust_level: A
+    default_source_type: official
+    default_evidence_role: primary_fact
+    sources:
+      - id: cac
+        name: 国家互联网信息办公室
+        domains:
+          - cac.gov.cn
+        search_queries:
+          - GEO AI搜索优化
+          - 生成式人工智能 服务 备案
+          - 算法备案 AI 搜索
+          - 人工智能 内容治理
+      - id: miit
+        name: 工业和信息化部
+        domains:
+          - miit.gov.cn
+        search_queries:
+          - 人工智能 搜索 服务
+          - 生成式人工智能 产业
+          - 软件服务 人工智能
+      - id: samr
+        name: 国家市场监督管理总局
+        domains:
+          - samr.gov.cn
+        search_queries:
+          - 人工智能 广告 虚假宣传
+          - 搜索优化 虚假宣传
+          - 网络营销 行政处罚
+      - id: local_market_regulators
+        name: 地方市场监管局
+        domains:
+          - scjgj.beijing.gov.cn
+          - scjgj.sh.gov.cn
+          - amr.gd.gov.cn
+          - amr.zj.gov.cn
+        search_queries:
+          - GEO 公司 处罚
+          - AI搜索优化 处罚
+          - 虚假宣传 人工智能
+
+  central_media:
+    description: 央媒和权威媒体，适合作为政策、行业趋势和社会影响证据。
+    default_trust_level: A
+    default_source_type: central_media
+    default_evidence_role: primary_fact
+    sources:
+      - id: cnr
+        name: 央广网
+        domains:
+          - cnr.cn
+        search_queries:
+          - 人工智能 搜索
+          - AI 营销
+          - 生成式人工智能 品牌
+      - id: cctv
+        name: 央视网
+        domains:
+          - cctv.com
+          - cntv.cn
+        search_queries:
+          - 人工智能 搜索
+          - AI 虚假宣传
+          - 网络营销 监管
+      - id: people
+        name: 人民网
+        domains:
+          - people.com.cn
+        search_queries:
+          - AI 搜索
+          - 生成式人工智能 应用
+          - 人工智能 监管
+      - id: xinhuanet
+        name: 新华网
+        domains:
+          - xinhuanet.com
+        search_queries:
+          - 人工智能 产业
+          - 生成式人工智能
+          - AI 搜索
+
+  industry_media:
+    description: 科技和 AI 行业媒体，适合发现产品、模型、平台和商业化信号。
+    default_trust_level: B
+    default_source_type: industry_media
+    default_evidence_role: supporting_context
+    sources:
+      - id: ithome
+        name: IT之家
+        domains:
+          - ithome.com
+        feeds:
+          - https://www.ithome.com/rss/
+        search_queries:
+          - AI 搜索
+          - 豆包 搜索
+          - DeepSeek
+          - GPT-5
+      - id: 36kr
+        name: 36氪
+        domains:
+          - 36kr.com
+        search_queries:
+          - AI 搜索
+          - GEO
+          - 人工智能营销
+          - 品牌可见性
+      - id: huxiu
+        name: 虎嗅
+        domains:
+          - huxiu.com
+        search_queries:
+          - AI 搜索
+          - 大模型 商业化
+          - 内容营销 AI
+      - id: jqr
+        name: 机器之心
+        domains:
+          - jiqizhixin.com
+        search_queries:
+          - 大模型 搜索
+          - AI Agent
+          - 模型评测
+      - id: qbitai
+        name: 量子位
+        domains:
+          - qbitai.com
+        search_queries:
+          - AI 搜索
+          - 大模型
+          - DeepSeek
+      - id: leiphone
+        name: 雷峰网
+        domains:
+          - leiphone.com
+        search_queries:
+          - AI 搜索
+          - 大模型 应用
+          - AI 营销
+      - id: tmtpost
+        name: 钛媒体
+        domains:
+          - tmtpost.com
+        search_queries:
+          - 人工智能 商业化
+          - AI 搜索
+          - 品牌营销 AI
+
+  community_sources:
+    description: 技术社区和博客社区，适合发现从业者讨论、技术实践和用户痛点。
+    default_trust_level: C
+    default_source_type: community
+    default_evidence_role: trend_signal
+    sources:
+      - id: csdn
+        name: CSDN
+        domains:
+          - csdn.net
+        search_queries:
+          - GEO 生成式引擎优化
+          - AI 搜索优化
+          - 大模型 排名
+          - AI 品牌可见性
+      - id: cnblogs
+        name: 博客园
+        domains:
+          - cnblogs.com
+        search_queries:
+          - AI 搜索优化
+          - 大模型 搜索
+          - GEO 优化
+
+  platform_sources:
+    description: 内容平台和短视频平台，先作为热度信号，不作为唯一主证据。
+    default_trust_level: C
+    default_source_type: platform
+    default_evidence_role: trend_signal
+    sources:
+      - id: toutiao
+        name: 今日头条
+        domains:
+          - toutiao.com
+        search_queries:
+          - GEO 优化
+          - AI 搜索
+          - 品牌 AI 可见性
+      - id: douyin
+        name: 抖音
+        domains:
+          - douyin.com
+        search_queries:
+          - GEO 优化
+          - AI 搜索优化
+          - 品牌搜索
+      - id: sohu
+        name: 搜狐
+        domains:
+          - sohu.com
+        search_queries:
+          - AI 搜索优化
+          - GEO 生成式引擎优化
+          - 人工智能营销
+
+  vendor_sources:
+    description: 服务商和厂商内容，适合发现卖点、话术、客户痛点和行业竞争，但不能单独证明事实。
+    default_trust_level: C
+    default_source_type: vendor
+    default_evidence_role: trend_signal
+    sources:
+      - id: vendor_geo_general
+        name: GEO 服务商和 AI 营销厂商
+        domains: []
+        search_queries:
+          - GEO 服务商
+          - AI 搜索优化 服务商
+          - 品牌 AI 答案监测
+          - AI 搜索可见性 服务
+
+topic_query_sets:
+  geo_core:
+    - GEO 生成式引擎优化
+    - AI 搜索优化
+    - 品牌 AI 可见性
+    - AI 答案监测
+    - 大模型 推荐 排名
+  regulatory:
+    - GEO 公司 处罚
+    - AI搜索优化 虚假宣传
+    - 人工智能广告 处罚
+    - 网络营销 行政处罚
+  model_platform:
+    - 豆包 AI 搜索
+    - DeepSeek 搜索
+    - Kimi 搜索
+    - 通义 大模型 搜索
+    - GPT-5 搜索
+  product_monitoring:
+    - AI 答案监测
+    - 品牌舆情 AI 搜索
+    - AI 搜索效果监测
+    - AI 可见性 报告
+  service_delivery:
+    - GEO 服务商 避坑
+    - AI 搜索优化 交付
+    - GEO 效果 验收
+    - AI 营销 ROI

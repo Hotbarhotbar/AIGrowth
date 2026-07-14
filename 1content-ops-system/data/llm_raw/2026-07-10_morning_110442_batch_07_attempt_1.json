@@ -1,0 +1,18 @@
+{
+  "batch_idx": 7,
+  "candidate_count": 15,
+  "request_time": "2026-07-10T11:05:16",
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 9006,
+    "completion_tokens": 10,
+    "total_tokens": 9016,
+    "prompt_tokens_details": {
+      "cached_tokens": 5760
+    },
+    "prompt_cache_hit_tokens": 5760,
+    "prompt_cache_miss_tokens": 3246
+  },
+  "error": null,
+  "content": "```json\n{\"topics\":[]}\n```"
+}

@@ -1,0 +1,349 @@
+version: 1
+updated_at: "2026-06-29"
+profile: molizhishu_geo_topic_factory
+
+keyword_groups:
+  core_industry:
+    - GEO
+    - 生成式引擎优化
+    - AI搜索优化
+    - 生成式搜索
+    - AI搜索 品牌
+    - GEO优化 效果
+    - AI搜索 监管
+    - 大模型 搜索 优化
+    - 生成式AI 营销
+    - AI搜索 口碑
+    - GEO 舆情
+    - 品牌AI可见度
+    - 品牌AI可见性
+    - AI搜索排名
+    - AI答案监测
+    - AI答案引用
+    - 答案摘要
+    - 信源采信
+    - 内容采纳
+
+  expanded_related:
+    - SEO 转型 GEO
+    - 数字营销 AI
+    - 内容营销 生成式AI
+    - 品牌声誉管理 AI
+    - 大模型 企业应用
+    - AI 商业化
+    - AI 监管政策
+    - 数据投毒
+    - AI幻觉
+    - E-E-A-T
+    - AI内容治理
+    - AI广告
+    - 搜索广告商业化
+    - 品牌推荐位
+    - 推理加速
+    - 推理框架
+    - 零点击搜索
+    - 被 AI 引用
+    - 被用户看见
+    - 提及位置
+    - 情感倾向
+    - 信源权重
+    - GEO 榜单乱象
+    - 服务商榜单
+    - 黑帽 GEO
+    - 语料投毒
+    - 虚假霸屏
+
+  compliance:
+    - GEO 公司 被罚
+    - GEO 罚单
+    - AI搜索优化 虚假宣传
+    - 生成式引擎优化 市场监管 处罚
+    - 行政处罚决定书
+    - 市场监管 虚假宣传 人工智能
+    - 违法广告 AI
+    - 不正当竞争 AI搜索
+    - 服务商 承诺 效果 处罚
+    - GEO 公司 被罚
+    - GEO 服务商 被罚
+    - GEO 不正当竞争
+    - GEO 舆情风险
+    - GEO 合规元年
+    - GEO 合规 标准
+    - GEO 评测标准
+
+  procurement:
+    - GEO 招标
+    - AI搜索优化 采购
+    - 品牌可见性 采购
+    - AI答案监测 服务采购
+    - GEO 服务采购 中标
+    - 生成式引擎优化 采购公告
+    - 品牌AI可见性 供应商 入围
+    - 答案监测 采购公告
+    - 服务商 入库
+
+  model_platform:
+    - GPT-5
+    - Claude
+    - Gemini
+    - DeepSeek
+    - 豆包
+    - Kimi
+    - 通义
+    - 文心
+    - 腾讯元宝
+    - AI搜索 入口
+    - 模型评测 作弊
+    - 基准测试 争议
+    - 大模型 公司 扩招
+    - 大模型 推理加速
+    - 推理提速
+    - 并发能力
+    - 模型分层发布
+    - 大模型分层
+    - AI人才战
+    - ChatGPT 广告
+    - Google AI答案 引用
+
+  service_delivery:
+    - GEO 服务商 客户 痛点
+    - AI搜索优化 服务商 月报 验收
+    - GEO 效果 验收
+    - AI答案监测 报告生成
+    - 品牌体检 服务商
+    - 信源分析 排名波动
+    - 客户不认账
+    - 续费 被质疑
+    - 交付 风险
+    - ROI 归因
+    - 竞品 被推荐
+    - 被 AI 引用 不等于 被用户看见
+    - 提及率
+    - 排名位
+    - 情感倾向
+    - 信源权重
+    - GEO 效果监测 指标
+    - 小时级监测
+    - 实时监测
+
+  provider_pain_points:
+    - 效果归因
+    - 效果说不清楚
+    - 客户不认账
+    - 算法波动
+    - 排名波动
+    - AI引用率波动
+    - 合规红线
+    - 315 曝光
+    - 虚假宣传风险
+    - 黑帽 GEO 风险
+    - 服务商亏损
+    - 成本失控
+    - 续约率下降
+    - GEO 1.0
+    - GEO 2.0
+    - 方法论迭代
+
+  client_scenarios:
+    - 客户月报
+    - 客户复盘
+    - 客户验收
+    - 客户续约
+    - 客户质疑
+    - 提案模板
+    - 售前诊断
+    - 竞品对比
+    - 品牌诊断
+    - 舆情危机
+    - 多品牌矩阵
+    - 企业微信获客
+
+  deliverables:
+    - 品牌 AI 现状报告
+    - GEO 效果月报
+    - AI 引用率报告
+    - 品牌可见度报告
+    - 竞品对比报告
+    - AI 品牌感知健康报告
+    - 合规证明材料
+    - 信源证据链
+    - 监测数据导出
+    - 月度复盘报告
+
+query_expansions:
+  industry:
+    - GEO 服务商 客户 痛点
+    - AI搜索优化 服务商 月报 验收
+    - GEO 服务商 效果归因 客户续约
+    - GEO 服务商 算法波动 交付复盘
+    - GEO 服务商 合规红线 虚假宣传
+    - GEO 服务商 榜单 乱象
+    - GEO 服务商 排名 可信度
+    - GEO 行业处罚案例
+    - GEO 服务商 虚假宣传 被罚
+    - GEO 服务商 客户 投诉
+  market_hotspot:
+    - 大模型 推理加速 GEO
+    - 大模型 分层开放 GEO
+    - AI搜索 品牌监测 最新
+    - AI搜索 平台入口 变化
+    - 搜索广告商业化 AI
+    - 豆包 DeepSeek 元宝 品牌 推荐
+    - AI搜索 品牌答案
+  policy:
+    - GEO 合规 标准
+    - GEO 合规元年
+    - GEO 不正当竞争 处罚
+    - GEO 语料投毒 虚假霸屏
+    - 生成式引擎优化 市场监管 处罚
+    - GEO 罚单
+    - GEO 公司 行政处罚
+    - AI搜索优化 虚假宣传 处罚
+    - 人工智能广告 处罚
+  research_report:
+    - 被 AI 引用 不等于 被用户看见
+    - GEO 效果监测 指标体系
+    - 零点击搜索 AI 答案 用户 点击
+    - AI答案 提及位置 情感倾向 信源权重
+    - AI引用率 品牌可见度 效果归因
+    - 客户月报 GEO 续约 数据证明
+    - AI搜索 用户行为 白皮书
+    - 品牌AI可见性 报告
+    - GEO 行业报告
+    - AI营销 合规 报告
+    - AI搜索 用户决策 报告
+  product_service:
+    - GEO 服务采购 中标
+    - 品牌AI可见性 供应商 入围
+    - GEO 合规诊断 服务
+    - GEO 交付 验收 争议
+    - AI答案监测 合规风险
+    - GEO 效果月报 报告模板
+    - AI 引用率报告 竞品对比
+    - 品牌 AI 现状报告 售前诊断
+  product_feature:
+    - GEO 风险监控 功能
+    - 虚假宣传 风险提示 AI搜索
+    - AI答案监测 证据链
+    - 信源采信 变动监控
+    - AI答案监测 报告生成
+  procurement_signal:
+    - 品牌 GEO 招标
+    - AI搜索优化 招标公告
+    - 生成式引擎优化 采购公告
+    - AI答案监测 服务采购
+  compliance_enforcement:
+    - GEO 合规 标准
+    - GEO 合规元年
+    - GEO 不正当竞争 处罚
+    - GEO 语料投毒 虚假霸屏
+    - GEO 公司 被罚
+    - GEO 行政处罚 罚款
+    - AI搜索优化 虚假宣传 行政处罚
+    - GEO 虚假宣传 处罚案例
+  model_watch:
+    - 大模型 推理加速 GEO
+    - 大模型 推理加速 最新
+    - 大模型 并发能力 AI搜索
+    - 大模型 分层开放 GEO
+    - 大模型 分层发布 入口限制
+    - 大模型 突然发布
+    - 大模型 评测争议 作弊
+    - 大模型 公司 招聘 AI人才战
+  aiwritingvault_broad_news:
+    - AI内容质量 品牌信任 审美疲劳
+    - 私域营销 触达失效 用户不读
+    - AI搜索 官方入口 教育 医疗 本地服务
+    - ChatGPT 广告 AI搜索 商业化
+    - 大模型 数据来源 合规 争议
+    - 内容授权 爬虫 AI答案 引用
+
+query_planning:
+  recency_modifiers:
+    - 最新
+    - 今天
+    - 今日
+    - 近24小时
+    - 本周
+    - 近7天
+    - latest
+    - today
+  category_intents:
+    model_watch:
+      - 推理加速
+      - 模型发布
+      - 模型更新
+      - 评测争议
+      - 搜索入口变化
+      - 并发能力
+    compliance_enforcement:
+      - 合规 标准
+      - 虚假宣传 处罚
+      - 不正当竞争 处罚
+      - 黑帽 风险
+      - 语料投毒
+    research_report:
+      - 效果监测 指标
+      - 用户行为 报告
+      - 零点击搜索
+      - 提及率 排名位 情感倾向
+    industry:
+      - 服务商 榜单 可信度
+      - 服务商 客户 投诉
+      - 服务商 交付 验收
+      - 行业 洗牌
+  category_anchors:
+    model_watch:
+      - 大模型
+      - AI搜索
+      - OpenAI
+      - Claude
+      - Gemini
+      - DeepSeek
+    compliance_enforcement:
+      - GEO
+      - 生成式引擎优化
+      - AI搜索优化
+      - AI答案监测
+    research_report:
+      - GEO
+      - AI搜索
+      - AI答案
+      - 品牌可见性
+
+scoring_policy:
+  dimensions:
+    industry_impact:
+      max: 20
+      description: 行业影响力——对整个 GEO/AI 营销行业影响有多大。
+    commercial_value:
+      max: 20
+      description: 商业价值——对 GEO 服务商的获客/变现有无直接帮助。
+    virality:
+      max: 15
+      description: 传播力——是否有冲突点/情绪共鸣/行业热议，强热点事件优先。
+    timeliness:
+      max: 15
+      description: 时效性——当天15/昨天10/前天5/本周3/更早1。
+    big_tech_relevance:
+      max: 10
+      description: 大厂相关性——头部公司（DeepSeek/OpenAI/豆包/Kimi等）动态加分。
+    topic_heat:
+      max: 10
+      description: 话题热度——多信源报道、持续发酵加分。
+    exclusivity:
+      max: 5
+      description: 独家性——官方/央媒首发、独家报道加分。
+    actionability:
+      max: 5
+      description: 可操作性——读者能不能直接拿来用（客户沟通/交付/获客）。
+  gates:
+    main_topic:
+      min_total: 45
+      require_verified_evidence: true
+      forbid_lead_only: true
+    reserve:
+      min_total: 30
+    lead_only:
+      evidence_role: lead_only
+      output_section: 待人工核验线索

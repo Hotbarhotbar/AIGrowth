@@ -1,0 +1,9 @@
+{
+  "batch_idx": 1,
+  "candidate_count": 5,
+  "request_time": "2026-07-12T20:24:42",
+  "finish_reason": "stop",
+  "usage": {},
+  "error": null,
+  "content": "{\"topics\": [], \"rejects\": [{\"candidate_id\": \"#1\", \"reason\": \"\\u4f4e\\u8d28\"}, {\"candidate_id\": \"#2\", \"reason\": \"\\u4f4e\\u8d28\"}, {\"candidate_id\": \"#3\", \"reason\": \"\\u4f4e\\u8d28\"}]}"
+}

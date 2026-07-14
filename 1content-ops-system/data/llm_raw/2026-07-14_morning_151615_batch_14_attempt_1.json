@@ -1,0 +1,18 @@
+{
+  "batch_idx": 14,
+  "candidate_count": 1,
+  "request_time": "2026-07-14T15:23:43",
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 6256,
+    "completion_tokens": 703,
+    "total_tokens": 6959,
+    "prompt_tokens_details": {
+      "cached_tokens": 5760
+    },
+    "prompt_cache_hit_tokens": 5760,
+    "prompt_cache_miss_tokens": 496
+  },
+  "error": null,
+  "content": "```json\n{\n  \"topics\": [\n    {\n      \"candidate_id\": \"#1\",\n      \"title\": \"美团LongCat-Flash模型升级，工具调用登顶开源SOTA，GEO智能化工具链再添新选择\",\n      \"category\": \"市场热点\",\n      \"track\": \"track1\",\n      \"heat_score\": 68,\n      \"level\": \"B\",\n      \"source\": \"OSCHINA\",\n      \"source_url\": \"https://www.oschina.net/comment/blog/19204433\",\n      \"event_date\": \"2026-07-12\",\n      \"pain_point\": \"\",\n      \"summary\": \"2026年7月12日，美团LongCat团队发布并开源LongCat-Flash-Thinking-2601模型，作为已发布模型的升级版，在Agentic Search（智能体搜索）、Agentic Tool Use（工具调用）等能力上达到开源SOTA水平。该模型的开源将进一步降低GEO服务商在AI工具链上的技术门槛。\",\n      \"keywords\": [\"美团LongCat\", \"开源模型\", \"工具调用\", \"GEO技术\", \"SOTA\"],\n      \"topic_reason\": \"【事实】2026年7月12日，美团LongCat团队正式发布并开源LongCat-Flash-Thinking-2601模型，这是已发布LongCat-Flash-Thinking模型的升级版，在Agentic Search（智能体搜索）和Agentic Tool Use（工具调用）能力上达到开源SOTA（最佳水平）。【定性】这是国产大模型在智能体搜索和工具调用细分赛道上的技术突破，意味着开源模型在复杂任务执行能力上正在快速追赶闭源模型。【影响】对GEO行业有2重影响：1）开源模型工具调用能力登顶SOTA，GEO服务商可以基于该模型搭建自动化内容生成与策略执行的工作流，降低对闭源API的依赖和成本；2）Agentic Search能力提升意味着AI搜索对品牌信息的理解与整合能力更强，GEO监测需要适配更复杂的推荐逻辑。【时效】事件7月12日发布，距今2天，时效性良好。\",\n      \"angles\": [\n        \"角度1：LongCat-Flash模型工具调用SOTA——GEO服务商如何用开源模型搭建自动化内容生产管线\",\n        \"角度2：Agentic Search能力升级，GEO监测需关注AI搜索如何理解品牌信息\"\n      ],\n      \"score_detail\": {\n        \"virality\": 12,\n        \"timeliness\": 20,\n        \"topic_heat\": 10,\n        \"industry_impact\": 10,\n        \"commercial_value\": 8,\n        \"big_tech_relevance\": 5,\n        \"actionability\": 3,\n        \"exclusivity\": 0\n      },\n      \"event_structure\": {\n        \"event_subject\": \"美团LongCat团队\",\n        \"event_object\": \"LongCat-Flash-Thinking-2601模型\",\n        \"event_action\": \"release\",\n        \"event_delta\": \"模型升级版，工具调用能力登顶开源SOTA\",\n        \"event_stage\": \"feature_update\",\n        \"canonical_title\": \"美团发布并开源LongCat-Flash-Thinking-2601模型升级版\"\n      }\n    }\n  ],\n  \"rejects\": []\n}\n```"
+}

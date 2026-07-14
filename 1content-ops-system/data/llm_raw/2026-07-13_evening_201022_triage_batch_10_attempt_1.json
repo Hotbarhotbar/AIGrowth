@@ -1,0 +1,18 @@
+{
+  "batch_idx": 10,
+  "candidate_count": 4,
+  "request_time": "2026-07-12T20:10:40",
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 7135,
+    "completion_tokens": 486,
+    "total_tokens": 7621,
+    "prompt_tokens_details": {
+      "cached_tokens": 6144
+    },
+    "prompt_cache_hit_tokens": 6144,
+    "prompt_cache_miss_tokens": 991
+  },
+  "error": null,
+  "content": "```json\n{\n  \"triage\": [\n    {\n      \"candidate_id\": \"#1\",\n      \"keep\": false,\n      \"reason\": \"内容农场网站，11467.com为商业信息聚合站，非权威来源，内容为通用科普，无新闻事件\",\n      \"event_subject\": \"\",\n      \"event_object\": \"\",\n      \"event_action\": \"\",\n      \"event_date\": null,\n      \"category\": \"行业选题\",\n      \"track\": \"track2\",\n      \"preliminary_heat\": 20,\n      \"source_evidence\": \"blocked\"\n    },\n    {\n      \"candidate_id\": \"#2\",\n      \"keep\": false,\n      \"reason\": \"旧闻，2024年9月发布，远超时效上限30天，且非新事件\",\n      \"event_subject\": \"全国网络安全标准化技术委员会\",\n      \"event_object\": \"人工智能安全治理框架\",\n      \"event_action\": \"policy_update\",\n      \"event_date\": \"2024-09-09\",\n      \"category\": \"国家政策\",\n      \"track\": \"track1\",\n      \"preliminary_heat\": 15,\n      \"source_evidence\": \"credible\"\n    },\n    {\n      \"candidate_id\": \"#3\",\n      \"keep\": false,\n      \"reason\": \"华为开发者官方文档，非新闻事件，为长期有效的技术文档\",\n      \"event_subject\": \"华为\",\n      \"event_object\": \"HarmonyOS安全评估报告指南\",\n      \"event_action\": \"official_doc_update\",\n      \"event_date\": \"2026-06-25\",\n      \"category\": \"行业选题\",\n      \"track\": \"track2\",\n      \"preliminary_heat\": 25,\n      \"source_evidence\": \"official\"\n    },\n    {\n      \"candidate_id\": \"#4\",\n      \"keep\": false,\n      \"reason\": \"内容农场网站，11467.com为商业信息聚合站，非权威来源，内容为通用科普\",\n      \"event_subject\": \"\",\n      \"event_object\": \"\",\n      \"event_action\": \"\",\n      \"event_date\": null,\n      \"category\": \"行业选题\",\n      \"track\": \"track2\",\n      \"preliminary_heat\": 20,\n      \"source_evidence\": \"blocked\"\n    }\n  ]\n}\n```"
+}
